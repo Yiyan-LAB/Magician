@@ -1,0 +1,4 @@
+代號	名稱	分類	畫在哪	公式	參數	說明
+boll_up	布林上軌	趨勢/通道	K線上	SMA(C,N)+K*STD(C,N)	N=20,K=2	均線加上 K 倍標準差
+boll_dn	布林下軌	趨勢/通道	K線上	SMA(C,N)-K*STD(C,N)	N=20,K=2	均線減掉 K 倍標準差
+big_vol	爆量	條件	標記	V>K*SMA(V,N)	N=20,K=2	這一根的量超過最近 N 根平均的 K 倍

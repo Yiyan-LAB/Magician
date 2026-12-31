@@ -1,0 +1,3261 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width">
+<title>Magician</title>
+<style>
+:root{color-scheme:dark;--bg:#111;--s1:#191919;--s2:#222;--s3:#2c2c2c;--line:#333;--t1:#efefef;--t2:#a8a8a8;--up:#eb6263;--dn:#00a888;--acc:#338ced;--warn:#fbb315;--me:#1c3a5e}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t1);font:14px/1.5 "Microsoft JhengHei UI","Microsoft JhengHei",system-ui,sans-serif;display:grid;
+  grid-template:auto minmax(0,1fr)/var(--lw,clamp(280px,21.5vw,344px)) minmax(0,1fr) var(--tw,clamp(250px,24vw,340px));gap:1px;
+  overflow:hidden}
+button,select,input,textarea{font:inherit;color:var(--t1);background:var(--s2);border:1px solid var(--line);border-radius:6px;padding:3px 10px}
+button{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--t2)}
+button:disabled{opacity:.35;cursor:default}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.dim{color:var(--t2)}.sm{font-size:12px}.sp{flex:1}.up{color:var(--up)}.dn{color:var(--dn)}
+.cap{font-size:12px;color:var(--t2);font-weight:600;padding:8px 12px 4px}
+/* 上：工具列 */
+#bar{grid-column:1/-1;position:relative;background:var(--s1);display:flex;gap:2px;align-items:center;padding:6px 8px;flex-wrap:wrap}
+#ttl{font-size:16px;white-space:nowrap}
+.grp{display:flex;gap:2px;align-items:center}
+.vr{width:1px;align-self:stretch;background:var(--line)}
+#bar input{padding:3px 6px;text-align:center}
+#tfmin{width:38px}#tfs{gap:2px}#tfs button{padding-left:4px;padding-right:4px}#wclr{padding-left:4px;padding-right:4px}
+#bar #w0,#bar #w1{width:52px;padding-left:3px;padding-right:3px}   /* 要放得下「08:45」整個字（框太短、字被切掉） */
+#fee{width:38px}#bar #fee[readonly]{color:var(--t2)}#bar #tax{width:170px;text-align:left;font-size:13px}#bar #tax[readonly]{color:var(--t2)}#bar #taxsel{padding:3px 2px}
+#costu{white-space:nowrap}#costu:empty{display:none}#costu.bad{color:var(--warn)}
+#bar select{padding:3px 2px;max-width:200px}
+#wzt{color:var(--warn);white-space:nowrap;cursor:help}
+#btg{margin-left:auto;gap:3px;flex:none}#btg button{padding:3px 0;font-size:12px;white-space:nowrap;flex:none}#btg button[hidden]{display:none}
+#sqbtn,#snbtn{width:52px}#stbtn{width:40px}
+#repbtn{width:54px}
+/* 兩顆鈕右邊的空白：寬度＝對話欄那一欄，鈕就會在價格座標正上方；對話欄拖寬、上排放不下時它先縮（鈕往右移到對話欄上面），不會把上排擠成兩排 */
+#barsp{flex:1 1 0;min-width:0;max-width:calc(var(--tw,clamp(250px,24vw,340px)) - 9px);height:1px}
+/* 圖跟對話欄中間那條線：按住左右拖，調整對話欄的寬度 */
+#tsplit{grid-column:3;grid-row:2;justify-self:start;width:7px;margin-left:-4px;z-index:6;cursor:col-resize;touch-action:none}#tsplit:hover,#tsplit.on{background:var(--acc)}
+/* 左欄跟圖中間那條線：一樣按住左右拖，調整左欄的寬度 */
+#lsplit{grid-column:1;grid-row:2;justify-self:end;width:7px;margin-right:-4px;z-index:6;cursor:col-resize;touch-action:none}#lsplit:hover,#lsplit.on{background:var(--acc)}
+#bar input.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#barmsg{position:absolute;left:12px;top:calc(100% + 4px);z-index:5;background:var(--s2);border:1px solid var(--warn);border-radius:6px;padding:2px 10px;color:var(--warn);pointer-events:none}
+#barmsg:empty{display:none}
+#talkrow #exp{margin-left:auto}   /* 那個勾的字變長以後會自己占一行：下面兩顆鈕還是靠右 */
+#btg{position:relative}
+#reptip{position:absolute;right:0;top:calc(100% + 8px);z-index:6;background:var(--s2);border:1px solid var(--warn);border-radius:6px;
+  padding:3px 10px;color:var(--warn);white-space:nowrap;pointer-events:none;font-size:13px}
+#reptip[hidden]{display:none}
+/* 左：商品與指標 */
+#side{grid-column:1;grid-row:2;background:var(--s1);display:flex;flex-direction:column;min-height:0;overflow:hidden auto}
+.sr{display:flex;align-items:center;gap:8px;padding:8px 12px 0}.sr .cap{padding:0;flex:none;width:40px}.sr select{flex:1;min-width:0}
+#syminfo:not(:empty){padding-top:4px}
+#syminfo{padding:0 12px 6px;font-variant-numeric:tabular-nums}
+#syminfo small{color:var(--t2);font-size:12px}
+.cap.row{display:flex;align-items:center}.cap.row button{margin-left:auto;font-weight:400;padding:0 8px;line-height:20px;color:var(--t1)}
+#pick{margin:0 8px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);display:flex;flex-direction:column;flex:none;max-height:62vh}
+#pick[hidden]{display:none}
+#pickq{margin:6px 6px 4px;padding:3px 6px}
+#pickatrow{display:flex;gap:6px;align-items:center;margin:0 6px 4px;font-size:12px;color:var(--t2)}#pickat{flex:1;min-width:0;padding:1px 2px;font-size:12px}
+.ik select.pl,.ii select.pl{flex:none;padding:0 4px;font-size:12px;appearance:none;-webkit-appearance:none;text-align:center;cursor:pointer}
+#picklist{overflow:hidden auto;min-height:0;padding-bottom:4px}
+.pg{font-size:12px;color:var(--t2);font-weight:600;padding:6px 8px 2px}
+.pn{font-size:12px;color:var(--t2);padding:4px 12px}
+button.tg{display:flex;gap:6px;align-items:baseline;width:100%;text-align:left;border:0;border-radius:0;background:none;cursor:pointer}button.tg:hover{background:var(--s3)}
+button.tg small{font-weight:400;margin-left:auto}button.tg::before{content:'▸';width:10px;flex:none}button.tg[aria-expanded=true]::before{content:'▾'}
+.pc[hidden]{display:none}.pc{margin-left:10px;border-left:1px solid var(--line)}
+#cusform input{width:calc(100% - 12px);margin:2px 6px;padding:2px 6px}#cusform .c2{display:flex;gap:4px;padding:0 6px}#cusform .c2 input{margin:2px 0;min-width:0;flex:1}
+.pi{display:flex;gap:6px;align-items:baseline;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:3px 8px}
+.pi:hover:not(:disabled){background:var(--s3)}
+.pi span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.pi .c{color:var(--t2);font-size:12px;flex-shrink:99}
+.pi small{color:var(--t2);font-size:12px;margin-left:auto;white-space:nowrap}
+.pr{display:flex;align-items:center;padding-right:6px;gap:4px}.pr .pi{flex:1;min-width:0}.pr>button:not(.pi){padding:0 6px;line-height:20px;font-size:12px;flex:none}
+#cusform{border-top:1px solid var(--line);flex:none}
+#cusin{display:block;width:calc(100% - 12px);margin:2px 6px 4px;padding:3px 6px}
+.cr{display:flex;gap:4px;padding:0 6px}.cr select,.cr button{padding:1px 6px}.cr #cusok{margin-left:auto}
+#cusform .pn{padding:4px 8px}
+.ik,.ii{display:flex;gap:6px;align-items:center;padding:3px 8px 3px 12px}
+.ik .inm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ik small,.ii small{color:var(--t2);font-size:12px;white-space:nowrap}
+.ii .inm{flex:0 1 auto;min-width:2em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ii.hid .inm{color:var(--t2)}
+.ik.off .inm{color:var(--t2)}
+.ik button,.ii button{padding:0 6px;line-height:20px}
+.ii{gap:4px}
+.ii.sr .ck{flex:none;width:14px;height:14px;min-height:0;border-radius:3px;border:1.5px solid var(--c,#888);background:transparent;
+  padding:0;font-size:11px;line-height:1;font-weight:700;color:#111;display:grid;place-items:center}
+.ii.sr .ck[aria-checked=true]{background:var(--c,#888)}.ii.sr.off .snm{opacity:.5}
+.ii.sr .snm{flex:0 1 auto;min-width:2em;border:0;background:none;padding:0 2px;text-align:left;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;color:var(--t2)}
+.ii.sr.act .snm{color:var(--t1);font-weight:600}
+#stpick{border:1px solid var(--line);border-radius:6px;margin:2px 8px 4px;background:var(--bg)}#stpick[hidden]{display:none}
+.kid{margin-left:17px;border-left:1px solid var(--line)}.kid .ii{padding-left:8px}.ii.kd .inm{color:var(--t2)}
+.ii button.dt{flex:none;width:12px;height:12px;padding:0;border:1px solid transparent;border-radius:3px;cursor:pointer}.ii button.dt.hid{background:none!important;border-color:var(--t2)}
+.ii button.lk{flex:none;padding:0 4px;font-size:12px;color:var(--t2)}.ii button.lk[aria-expanded=true]{color:var(--t1);border-color:var(--acc)}
+.ii button.dt.mg{width:18px;height:auto;margin-left:-3px;margin-right:-3px;background:none;border:0;text-align:center;font-size:11px;
+  line-height:18px}
+.ii button.dt.mg.hid{color:var(--t2)!important;opacity:.45}
+.ms{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:0 8px 4px 27px}.ms select{padding:0 2px;font-size:12px}.ms small{font-size:12px;color:var(--t2)}
+.ms button{padding:0 5px;line-height:16px;font-size:12px}.ms button.sw{width:16px;height:16px;padding:0;border-radius:50%}.ms button.on{outline:2px solid var(--t1);outline-offset:1px}
+.ii input{width:50px;padding:1px 4px;text-align:right}
+.ii.multi input{flex:0 1 30px;width:30px;min-width:22px;padding:1px 2px;font-size:13px}
+.ii .sp{flex:1}
+.ii.bad input{border-color:var(--warn)}
+#hours,#range{padding:0 12px 4px;font-size:13px;color:var(--t2);font-variant-numeric:tabular-nums}
+#hours{display:flex;flex-wrap:wrap;gap:0 16px}#hours .w{flex-basis:100%}
+#range div{display:flex;flex-wrap:wrap;gap:0 8px}
+#hours .w{color:var(--warn)}
+#inderr,#rngerr{color:var(--warn);font-size:12px;margin:2px 12px}#inderr:empty,#rngerr:empty{display:none}
+#rng{padding:0 12px 4px;font-size:13px;color:var(--t2)}#rng div{display:flex;gap:4px;align-items:center;margin-top:3px}#rng span,#rng button{flex:none}
+#rng input{flex:1 1 0;width:0;min-width:0;max-width:128px;padding:1px 2px;font-size:13px}
+#rng input.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#rng button{padding:0 6px;line-height:20px;font-size:12px}
+/* 中：圖 */
+#chart{grid-column:2;grid-row:2;background:var(--s1);position:relative;min-width:0;min-height:0;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none}
+#chart canvas{position:absolute;inset:0;width:100%;height:100%}
+#ov,#heads{pointer-events:none}
+#heads{position:absolute;inset:0}
+.ph{position:absolute;left:8px;right:74px;display:flex;gap:10px;align-items:center;font-size:12px;line-height:18px;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.ph .nm{color:var(--t2);font-weight:600;flex:none}
+.ph .vals{display:flex;gap:10px;min-width:0;overflow:hidden}
+.ph .tools{display:flex;gap:2px;opacity:.4;flex:none}
+#chart:hover .tools{opacity:1}
+.ph button{pointer-events:auto;padding:0 6px;font-size:12px;line-height:16px;border-radius:4px}
+/* 說明框：在圖上點一根 K 棒跳出來，寫那一根的全部數值 */
+#tip{position:absolute;z-index:3;min-width:190px;max-width:340px;max-height:calc(100% - 12px);overflow:hidden auto;background:var(--s2);
+  border:1px solid #555;border-radius:8px;padding:6px 10px 8px;font-size:12px;line-height:19px;box-shadow:0 6px 20px rgba(0,0,0,.55);
+  font-variant-numeric:tabular-nums;cursor:default;user-select:text}
+#tip[hidden]{display:none}#tip .th{display:flex;gap:10px;align-items:baseline;font-weight:600;margin-bottom:2px}#tip .th span{flex:1}
+#tip .th button{padding:0 6px;line-height:16px;font-size:12px;font-weight:400}
+#tip .tsec{margin-top:4px;border-top:1px solid var(--line);padding-top:3px}
+#tip .tl{display:flex;gap:18px;justify-content:space-between;align-items:baseline;white-space:normal;overflow-wrap:anywhere}
+#tip .tl .tv{flex:none;text-align:right}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--t2);background:var(--s1)}
+#msg[hidden]{display:none}
+/* 右：跟 agent 對話 */
+#talk{grid-column:3;grid-row:2;background:var(--s1);display:flex;flex-direction:column;min-width:0;min-height:0}
+#thread{flex:1;overflow:auto;padding:8px 12px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:94%;border-radius:10px;padding:6px 10px 8px;overflow-wrap:anywhere}
+.msg .who{display:block;font-size:12px;color:var(--t2)}
+.msg .tx{white-space:pre-wrap}
+.msg small{display:block;margin-top:4px;font-size:12px;color:var(--t2)}.msg small.ctxtag{cursor:help}
+.msg .tx.md{white-space:normal;display:flex;flex-direction:column;gap:6px}.msg .tx .mp{white-space:pre-wrap}.msg .tx .mh{font-weight:700}
+.msg .tx .mt{overflow-x:auto}.msg .tx table{border-collapse:collapse;font-size:13px}
+.msg .tx th,.msg .tx td{border:1px solid #444;padding:2px 8px;text-align:left;vertical-align:top}
+.msg .tx th{color:var(--t2);font-weight:600;white-space:nowrap}
+.msg .tx code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#00000055;border-radius:3px;padding:0 3px}
+.msg .tx pre{margin:0;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#00000055;border-radius:6px;padding:6px 8px;
+  overflow-x:auto;white-space:pre}
+.sys.tl{cursor:help}.sys.think::after{content:'';display:inline-block;width:2em;text-align:left;animation:think 1.4s steps(1,end) infinite}
+@keyframes think{0%{content:''}25%{content:'．'}50%{content:'．．'}75%{content:'．．．'}}
+.msg.me{align-self:flex-end;background:var(--me)}.msg.me .who,.msg.me small{color:#b9cde6}
+.msg.ai{align-self:flex-start;background:var(--s2);border:1px solid var(--line)}
+.sys{align-self:center;color:var(--t2);font-size:12px;text-align:center}
+#compose{border-top:1px solid var(--line);padding:10px 12px;display:grid;gap:6px}
+/* 輸入的地方是一個圓角的框：上面打字，下面一排是模型與 effort、送出；點模型那顆往上跳出清單 */
+#cbox{position:relative;border:1px solid #3d3d3d;border-radius:14px;background:var(--s2);padding:8px 8px 6px 10px;display:grid;gap:4px}
+#cbox:focus-within{border-color:#6a6a6a}
+#msgin{width:100%;min-height:58px;resize:vertical;padding:0;border:0;border-radius:0;background:transparent;outline:0}
+.row{display:flex;gap:8px;align-items:center}
+#agbtn{border:0;background:transparent;padding:2px 6px;display:flex;gap:5px;align-items:baseline;white-space:nowrap;min-width:0;border-radius:8px}
+#agbtn:hover,#agbtn[aria-expanded=true]{background:var(--s3)}#agbtn.uc{box-shadow:inset 0 0 0 1px var(--acc)}
+#agnm{font-weight:600;overflow:hidden;text-overflow:ellipsis}#agef{color:var(--t2);font-size:13px}#agcv{color:var(--t2);font-size:11px}
+#send{flex:none;width:30px;height:30px;padding:0;border-radius:50%;background:#4a4a4a;border-color:#4a4a4a;color:#fff;font-size:16px;line-height:1}
+#msgin:not(:placeholder-shown)~.row #send{background:var(--acc);border-color:var(--acc)}
+#agpop{position:absolute;right:4px;bottom:42px;z-index:7;width:min(310px,calc(100% - 8px));background:var(--s1);border:1px solid #444;
+  border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden}
+#agpop[hidden]{display:none}
+#agq{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:8px 12px;outline:0}
+#agbody{display:flex;min-height:0;height:min(212px,38vh)}
+#agtabs{flex:none;display:flex;flex-direction:column;gap:2px;padding:4px;border-right:1px solid var(--line)}
+#agtabs button{border:0;background:transparent;padding:4px 6px;font-size:12px;color:var(--t2);border-radius:6px}
+#agtabs button[aria-selected=true]{background:var(--s3);color:var(--t1)}
+#aglist{flex:1;min-width:0;overflow:auto;padding:4px}
+#aglist button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:6px 10px;border-radius:6px}
+#aglist button:hover{background:var(--s2)}#aglist button[aria-selected=true]{background:var(--s3)}#aglist button[aria-selected=true]::after{content:'✓';float:right;color:var(--t2)}
+#aglist .sys{padding:8px}
+#agfoot{display:flex;gap:10px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+#agel{flex:none;min-width:2.2em;font-weight:600;font-size:13px}
+#agsl{position:relative;flex:1;min-width:0;height:20px;background:var(--s3);border-radius:10px}
+#agsl i{position:absolute;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#8a8a8a;pointer-events:none}
+#agsl i:nth-child(1){left:10px}#agsl i:nth-child(2){left:calc(10px + (100% - 20px)*.25)}#agsl i:nth-child(3){left:50%}
+#agsl i:nth-child(4){left:calc(10px + (100% - 20px)*.75)}#agsl i:nth-child(5){left:calc(100% - 10px)}
+#age{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;appearance:none;-webkit-appearance:none;cursor:pointer}
+#age::-webkit-slider-runnable-track{background:transparent;height:20px}
+#age::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#2a2a2a;border:1px solid #8a8a8a;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+#age::-moz-range-track{background:transparent}#age::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#2a2a2a;border:1px solid #8a8a8a}
+#agx{flex:none;font-size:12px;padding:2px 10px;border-radius:8px}#agx:not([aria-pressed=true]){background:transparent}
+#spbtn{flex:none;font-size:12px;padding:2px 8px;border-radius:8px}#spbtn:not([aria-pressed=true]){background:transparent;color:var(--t2)}
+#send.busy{background:var(--acc);border-color:var(--acc);font-size:12px}
+#talkrow{flex-wrap:wrap;gap:4px 8px;font-size:12px}#talkrow button{padding:1px 8px;font-size:12px}
+#talkfoot{font-size:12px;color:var(--t2)}
+#withctx{padding:0;margin:0 4px 0 0}
+</style></head><body>
+<header id="bar">
+ <b id="ttl">Magician</b>
+ <span class="vr"></span>
+ <div class="grp"><label class="dim sm" for="tzsel">時間</label><select id="tzsel" title="圖上的時間照這裡選的時區。行情本身是用 UTC 記的，換這裡只是換個時區看，K 棒不會變"></select></div>
+ <span class="vr"></span>
+ <div class="grp"><label class="dim sm" for="tfmin">K 棒</label><input id="tfmin" inputmode="numeric" autocomplete="off" spellcheck="false"
+  placeholder="幾"
+  title="一根 K 棒是幾分、幾日、幾週或幾月：填數字，右邊選單位，按 Enter。分鐘 1～1440；日、週、月 1～999。分組從左邊「只看」的起日期開始算（沒填就是資料的第一天）：幾日是從那天起每幾個交易日一根；幾週是從那一週起每幾週一根；幾月是從那個月起每幾個月一根"></div>
+ <div class="grp" id="tfs" role="group" aria-label="單位：分、日、週、月"></div>
+ <span class="vr"></span>
+ <div class="grp"><label class="dim sm" for="w0">時段</label><input id="w0" autocomplete="off" spellcheck="false" placeholder="起"
+  title="從幾點幾分開始，例如 08:45；K 棒從這個時間對齊。填的是當下「時間」所選時區的時刻"><span>～</span><input id="w1" autocomplete="off" spellcheck="false" placeholder="迄"
+  title="到幾點幾分（不含這一分鐘），例如 13:45；到半夜填 00:00 或 24:00" aria-label="時段到幾點幾分"><span id="wzt" class="sm" hidden></span><button id="wclr" hidden
+  title="清掉時段，看整天">清掉</button></div>
+ <span class="vr"></span>
+ <div class="grp"><span class="dim sm">成本：</span><label class="dim sm" for="fee">手續費</label><input id="fee" autocomplete="off"
+  spellcheck="false" placeholder="幾"><span class="dim sm">點 ＋</span><label class="dim sm" for="tax">稅</label><input id="tax"
+  autocomplete="off" spellcheck="false" placeholder="幾，或公式"><span class="dim sm">點</span><select id="taxsel"
+  aria-label="成本用預設的那一組，或自訂"><option value="d">預設</option><option value="c">自訂</option></select><span id="costu" class="sm dim"
+  role="status"></span></div>
+ <span id="barmsg" class="sm" role="status"></span>
+ <div class="grp" id="btg"><button id="sqbtn" hidden>顯示口數</button><button id="snbtn" hidden>顯示編號</button><button id="stbtn"
+  hidden></button><button id="repbtn" title="另外開一個視窗看績效報告。點裡面每筆交易的編號，這邊的 K 線圖會跳到那一筆">績效報告</button><span id="reptip" role="status"
+  hidden></span></div><span id="barsp"></span>
+</header>
+<aside id="side" aria-label="交易所、商品、指標與策略">
+ <div class="sr"><label class="cap" for="exsel">交易所</label><select id="exsel" title="換交易所；下面的商品跟著只列這個交易所的"></select></div>
+ <div class="sr"><label class="cap" for="symsel">商品</label><select id="symsel" title="這個交易所的商品"></select></div><div id="syminfo"></div>
+ <div class="cap" id="hrcap" title="這個商品一天裡有交易的時間（取畫面最右邊那一天前後的），照上面「時間」選的時區寫。還沒有行情的商品，寫的是交易所公布的時間">交易時間</div><div id="hours"></div>
+ <div class="cap" id="rgcap" title="現在這張圖的 K 棒共幾根、從什麼時候到什麼時候（照上面「時間」選的時區）。指標是從第一根開始算的，起點不同，算出來的數字可能不同">整段 K 線長度</div><div id="range"></div>
+ <div id="rng" title="歷史資料很長、只想看其中一段時，在這裡填日期。照交易日算（前一天收盤後才開的那一段，算在隔天的交易日），含頭含尾；哪一格空著就是那一邊不限。指標、回測都從這一段的第一根開始算"><div><span>只看</span><input
+  id="d0" type="date" aria-label="只看從哪一天起"><span>到</span><input id="d1" type="date" aria-label="只看到哪一天為止"><button id="dclr" hidden
+  title="清掉日期，看全部的資料" aria-label="清掉日期">清</button></div></div><p id="rngerr" role="status"></p>
+ <div class="cap row"><span>指標</span><button id="indadd" aria-expanded="false" aria-controls="pick" title="從清單挑指標，加到圖上">＋ 新增</button></div>
+ <div id="inds"></div><p id="inderr" role="status"></p>
+ <div id="pick" hidden><input id="pickq" autocomplete="off" spellcheck="false" placeholder="找名稱或分類" aria-label="找指標"><label
+  id="pickatrow">加到 <select id="pickat" title="接下來從清單加的要畫在哪。選「各自預設的位置」就照每個指標原本設定的；標記不受影響。加上去以後，左邊那一列也可以再換"><option
+  value="">各自預設的位置</option><option value="main">K 線上</option><option value="sub">副圖</option></select></label><div id="picklist"></div>
+  <div id="cusform"><div class="pg">自己寫一個指標</div>
+   <div class="c2"><input id="cusnm" autocomplete="off" spellcheck="false" maxlength="20" placeholder="名稱" aria-label="自訂指標的名稱"
+    title="幫這個指標取名字，最多 20 個字。不填就叫「自訂 1、2…」"><input id="cusgp" autocomplete="off" spellcheck="false" maxlength="30" list="cuscats"
+    placeholder="分類" aria-label="自訂指標的分類" title="放在清單的哪一類底下；用 / 分層，例如「趨勢/均線」。不填就放在「自訂」"><datalist id="cuscats"></datalist></div>
+   <input id="cusin" autocomplete="off" spellcheck="false" placeholder="公式，例如 (C-SMA(C,20))/STD(C,20)" aria-label="自訂指標的公式">
+   <div class="cr"><select id="cusat" aria-label="畫在哪"><option value="1">副圖</option><option value="0">K 線上</option><option
+    value="2">標記</option></select><button id="cusok">加入</button><button id="cusno" hidden>取消</button></div>
+   <div class="pn">可以寫：O H L C V（開高低收量）；＋ − × ÷ 與括號；SMA EMA STD SUM HHV LLV REF(x, 幾根)、ABS(x)、MAX MIN(a, b)。「標記」是給條件用的（例如 C&gt;SMA(C,20)）：成立的那一根，在 K 棒下面點一個點（加到圖上以後，按左邊它名稱前面的記號可以改樣子）。</div>
+   <div class="cr" id="cuslibrow" hidden><button id="cuslib" title="把自己寫的指標併進「指標庫.tsv」存出來。把存下來的檔放回 Magician 的資料夾、蓋掉原本的，重新產檔，它們就在指標庫的清單裡了">把自己寫的存進指標庫</button></div>
+   <div class="pn" id="cuslibmsg" hidden></div></div></div>
+ <div class="cap row" id="stcap" hidden><span>策略</span><button id="stadd" aria-expanded="false" aria-controls="stpick" title="把策略加到圖上；可以同時放很多個">＋ 新增</button></div>
+ <div id="stlist"></div><div id="stpick" hidden></div>
+</aside>
+<main id="chart" tabindex="0" aria-label="K 線圖。滾輪縮放，按住拖曳平移，左右鍵移動十字線，加減號縮放，Home／End 跳到最早／最新">
+ <canvas id="cv"></canvas><canvas id="ov"></canvas><div id="heads"></div><div id="tip" hidden role="dialog" aria-label="這一根 K 棒的數值"></div><div id="msg" hidden></div>
+</main>
+<div id="lsplit" role="separator" aria-orientation="vertical" aria-label="調整左欄的寬度" title="按住左右拖：調整左欄的寬度；點兩下回到預設"></div>
+<div id="tsplit" role="separator" aria-orientation="vertical" aria-label="調整對話欄的寬度" title="按住左右拖：調整對話欄的寬度；點兩下回到預設"></div>
+<aside id="talk" aria-label="跟 agent 對話">
+ <div class="cap">跟 agent 對話</div>
+ <div id="thread" role="log" aria-label="對話內容"></div>
+ <div id="compose">
+  <div id="cbox">
+   <textarea id="msgin" placeholder="想問什麼、想改什麼（Enter 送出，Shift＋Enter 換行）" aria-label="要跟 agent 說的話" spellcheck="false" autocomplete="off"></textarea>
+   <div class="row"><button id="spbtn" aria-pressed="false">附績效</button><span class="sp"></span><button id="agbtn" aria-haspopup="dialog"
+    aria-expanded="false" aria-controls="agpop"><b id="agnm"></b><span id="agef"></span><span id="agcv"
+    aria-hidden="true">⌄</span></button><button id="send" aria-label="送出" title="送出（Enter；要換行按 Shift＋Enter）">↑</button></div>
+   <div id="agpop" hidden role="dialog" aria-label="選模型與 effort">
+    <input id="agq" autocomplete="off" spellcheck="false" placeholder="找模型" aria-label="找模型">
+    <div id="agbody"><div id="agtabs" role="tablist" aria-label="哪一家的 agent"></div><div id="aglist" role="listbox" aria-label="模型"></div></div>
+    <div id="agfoot"><span id="agel"></span><span id="agsl"><i></i><i></i><i></i><i></i><i></i><input id="age" type="range" min="0" max="4"
+     step="1" aria-label="effort：想多深"></span><button id="agx" aria-pressed="false"></button></div>
+   </div>
+  </div>
+  <div class="row" id="talkrow"><label class="dim" title="勾著的時候，把你現在看的商品、週期、時段、成本告訴 agent。只在這一段對話第一次送出、或你換了這些東西之後的那一次附上，不會每一則都附"><input
+   type="checkbox" id="withctx" checked>附上我現在看的商品、週期、成本</label><span class="sp"></span><button id="exp">存成檔案</button><button
+   id="clr">清空</button></div>
+  <div id="talkfoot"><span id="talknote"></span></div>
+ </div>
+</aside>
+<!--DATA-->
+<script>
+'use strict';
+/* ================= 純計算（不碰畫面；測試時會單獨拿出來跑） ================= */
+/*PURE-BEGIN*/
+/* 資料塊的格式：'KB2\0'、根數、欄數（6）、各欄位元組數，接著各欄的變長整數 */
+function readCols(u8){
+  const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  if(u8.length<12||dv.getUint32(0,true)!==0x0032424b)throw new Error('資料格式不對');
+  const n=dv.getUint32(4,true),nc=dv.getUint32(8,true),cols=[];
+  let p=12+nc*4;
+  for(let k=0;k<nc;k++){
+    const len=dv.getUint32(12+k*4,true),out=new Int32Array(n);
+    let q=p;
+    for(let i=0;i<n;i++){let x=0,m=1,b;do{b=u8[q++];x+=(b&127)*m;m*=128}while(b&128);out[i]=x}
+    if(q!==p+len)throw new Error('資料長度不對');
+    p+=len;cols.push(out);
+  }
+  return{n,cols};
+}
+const unzig=x=>(x>>>1)^-(x&1);
+/* 把六欄還原成 1 分 K。SES 是每一盤：{d 交易日, ty 這個交易所的第幾種盤, st 開盤是 UTC 的第幾分鐘, n 根數, L 這盤總共幾分鐘} */
+function buildBase(u8,SES,k=1){   /* k：價格存的時候乘了多少（10 的小數位次方），還原時除回來 */
+  const{n,cols}=readCols(u8),[dOff,dOpen,up,dn,dClose,vol]=cols;
+  const B={n,t:new Int32Array(n),o:new Float64Array(n),h:new Float64Array(n),l:new Float64Array(n),c:new Float64Array(n),
+    v:new Float64Array(n),si:new Int32Array(n)};
+  let i=0,pc=0;
+  for(let s=0;s<SES.length;s++){
+    let off=0;
+    for(let j=0;j<SES[s].n;j++,i++){
+      if(i>=n)throw new Error('根數對不上');
+      off+=dOff[i];
+      const o=pc+unzig(dOpen[i]),c=o+unzig(dClose[i]);
+      B.t[i]=SES[s].st+off;B.o[i]=o/k;B.c[i]=c/k;B.h[i]=(Math.max(o,c)+up[i])/k;B.l[i]=(Math.min(o,c)-dn[i])/k;
+      B.v[i]=vol[i];B.si[i]=s;pc=c;
+    }
+  }
+  if(i!==n)throw new Error('根數對不上');
+  return B;
+}
+const mod1440=x=>(x%1440+1440)%1440;
+/* 時區。行情的時間一律是 UTC 的第幾分鐘（從 1970 年起算）；要看哪個時區，是畫的時候才換算。
+   rawOff：UTC 第 m 分鐘時，zone 比 UTC 快幾分鐘。zone 是 'UTC'、'PC'（這台電腦的時區），或時區名稱（例如 Asia/Taipei、America/Chicago）。
+   日光節約時間用瀏覽器內建的時區資料，不用連網 */
+const ZFMT=new Map();
+function rawOff(zone,m){
+  if(zone==='UTC')return 0;
+  if(zone==='PC')return -Math.round(new Date(m*6e4).getTimezoneOffset());
+  let f=ZFMT.get(zone);
+  if(!f){f=new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});ZFMT.set(zone,f)}
+  const o={};
+  for(const p of f.formatToParts(new Date(m*6e4)))o[p.type]=+p.value;
+  return Date.UTC(o.year,o.month-1,o.day,o.hour%24,o.minute)/6e4-m;
+}
+/* 一個時區在 lo～hi 這段時間的時差表：從 at[k] 那一分鐘起，時差是 off[k]。一天探一次，時差變了再找出是從哪一分鐘變的 */
+function zoneTable(zone,lo,hi){
+  const at=[lo],off=[rawOff(zone,lo)];
+  for(let a=lo;a<hi;){
+    const b=Math.min(hi,a+1440),cur=off[off.length-1];
+    if(rawOff(zone,b)===cur){a=b;continue}
+    let x=a,y=b;
+    while(y-x>1){const mid=Math.floor((x+y)/2);if(rawOff(zone,mid)===cur)x=mid;else y=mid}
+    at.push(y);off.push(rawOff(zone,y));a=y;
+  }
+  return{lo,hi,at,off};
+}
+const ZTAB=new Map(),ZPAD=129600;   /* 時差表不夠長就往那一頭多查 90 天，只查新的那一段，接在原來的表上 */
+function zoff(zone,m){
+  if(zone==='UTC')return 0;
+  let T=ZTAB.get(zone);
+  if(!T){T=zoneTable(zone,m-ZPAD,m+ZPAD);ZTAB.set(zone,T)}
+  else if(m>T.hi){
+    const N=zoneTable(zone,T.hi,m+ZPAD);   /* N 的第一筆就是原表最後那個時差，不用重複放 */
+    for(let k=1;k<N.at.length;k++){T.at.push(N.at[k]);T.off.push(N.off[k])}
+    T.hi=N.hi;
+  }else if(m<T.lo){
+    const N=zoneTable(zone,m-ZPAD,T.lo);   /* N 的最後一筆就是原表第一筆的時差，原表第一筆拿掉 */
+    T.at=N.at.concat(T.at.slice(1));T.off=N.off.concat(T.off.slice(1));T.lo=N.lo;
+  }
+  let lo=0,up=T.at.length-1;
+  while(lo<up){const k=(lo+up+1)>>1;if(T.at[k]<=m)lo=k;else up=k-1}
+  return T.off[lo];
+}
+const dayNo=d=>Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100)/864e5;   /* 20261221 → 從 1970 年起第幾天 */
+const weekNo=d=>Math.floor((dayNo(d)+3)/7);                                         /* 週一到週日算同一週 */
+/* 這一盤被「時段」留下來的是哪幾段（離開盤第幾分鐘，含頭不含尾）。win＝null 是整盤；
+   win＝[起, 迄] 是「填時段時所選的那個時區」當天的第幾分鐘，起比迄大表示跨過半夜；off 是這一盤開盤時那個時區比 UTC 快幾分鐘
+   （整盤都用開盤當下的時差：盤中剛好遇到換日光節約時間的那一盤會差一小時，交易所自己的時區不會在盤中換）。一盤不超過 24 小時。
+   最多兩段：開盤時已經在時段裡的、盤中才進時段的 */
+function segments(se,win,off){
+  if(!win)return[[0,se.L]];
+  const len=mod1440(win[1]-win[0])||1440;
+  if(len===1440)return[[0,se.L]];
+  const open=mod1440(se.st+(off||0)),d=mod1440(open-win[0]),o0=mod1440(win[0]-open),out=[];
+  if(d<len)out.push([0,Math.min(se.L,len-d)]);
+  if(d!==0&&o0<se.L)out.push([o0,Math.min(se.L,o0+len)]);
+  return out;
+}
+/* 把 1 分 K 併成別的週期。tf 是分鐘數，或 'D' 日、'W' 週、'M' 月；前面可以帶數字：'2D' 兩個交易日一根、'3W' 三週一根、'6M' 六個月一根。
+   分組都從留下來的第一天（有填日期起迄就是起的那一天）開始算：幾日＝從那個交易日起每幾個交易日一根；幾週＝從那一天所在的那一週起每幾個日曆週一根；幾月＝從那一天所在的那個月起每幾個月一根。
+   換月的價差（新合約第一筆的開盤價 − 舊合約最後一筆的收盤價；行情沒有做換月調整，回測要把它扣掉）：gb＝這一根開盤前那一次換月的，gi＝這一根裡面換月的（多日、週、月 K 才會，可以不只一次，加總），沒有就是 0。
+   al、ah＝這一根的低、高，換月之後的價位先扣掉 gi 那時候累計的價差（都換算成這一根開盤那個合約的價位）；沒有在裡面換月就等於 l、h。回測用。
+   分鐘週期：從每盤開盤對齊（有填時段就從時段的開始對齊），不跨盤；收盤後多出來的零星一根當成這盤最後一分鐘，併進最後一根。
+   日 K：同一個交易日的各盤（照來源的先後）。週、月照交易日歸。有填時段時只算時段裡的；zo 是每一盤開盤時、時段所屬的時區比 UTC 快幾分鐘。
+   rng＝[起, 迄]（20261221 這種數字，含頭含尾）：只留交易日在這裡面的盤，其他的當作沒有；不給就是全部。 */
+function aggregate(B,SES,tf,win,zo,rng){
+  const n=B.n,isMin=typeof tf==='number',U=isMin?'m':tf[tf.length-1],N=isMin?tf:parseInt(tf,10)||1,F=()=>new Float64Array(n),I=()=>new Int32Array(n);
+  const t=I(),te=I(),sb=I(),o=F(),h=F(),l=F(),c=F(),v=F(),si=I(),d0=I(),d1=I(),first=new Uint8Array(n),mask=new Uint8Array(n),map=new Int32Array(n).fill(-1);
+  const gb=F(),gi=F(),al=F(),ah=F();
+  let m=-1,last=null,ls=-1,seg=null,skip=false,gd=-1,gk=-1,w0=null,m0=null,pk=-1,pc=0;
+  for(let i=0;i<n;i++){
+    const s=B.si[i],se=SES[s];
+    if(s!==ls){ls=s;seg=segments(se,win,zo?zo[s]:0);skip=!!rng&&(se.d<rng[0]||se.d>rng[1])}
+    if(skip)continue;
+    let off=B.t[i]-se.st;
+    if(off>se.L-1)off=se.L-1;
+    if(off<0)off=0;
+    let g=-1;
+    for(let k=0;k<seg.length;k++)if(off>=seg[k][0]&&off<seg[k][1]){g=k;break}
+    if(g<0)continue;
+    let key,bs,be,base=0;
+    if(isMin){
+      base=seg[g][0];
+      const end=seg[g][1],nb=Math.max(1,Math.ceil((end-base)/tf));
+      let b=Math.floor((off-base)/tf);
+      if(b>nb-1)b=nb-1;
+      key=(s*2+g)*4096+b;bs=se.st+base+b*tf;be=se.st+Math.min(base+(b+1)*tf,end);
+    }else{
+      if(U==='D'){if(se.d!==gd){gd=se.d;gk++}key=Math.floor(gk/N)}   /* 第幾個交易日（只算留下來的） */
+      else if(U==='W'){const w=weekNo(se.d);if(w0===null)w0=w;key=Math.floor((w-w0)/N)}
+      else{const mo=Math.floor(se.d/1e4)*12+Math.floor(se.d/100)%100;if(m0===null)m0=mo;key=Math.floor((mo-m0)/N)}
+      bs=B.t[i];be=B.t[i]+1;
+    }
+    let rg=0;
+    if(pk>=0&&s!==pk)for(let q=pk+1;q<=s;q++)if(SES[q].roll){rg=B.o[i]-pc;break}   /* 跟上一根留下來的 1 分 K 之間換了月：價差 */
+    if(key!==last){
+      m++;last=key;t[m]=bs;te[m]=be;sb[m]=se.st+base;o[m]=B.o[i];h[m]=B.h[i];l[m]=B.l[i];si[m]=s;d0[m]=se.d;
+      first[m]=isMin&&(m===0||si[m-1]!==s)?1:0;
+      gb[m]=rg;al[m]=B.l[i];ah[m]=B.h[i];
+    }else if(rg)gi[m]+=rg;   /* 同一根 K 棒裡面換月 */
+    pk=s;pc=B.c[i];
+    if(B.h[i]>h[m])h[m]=B.h[i];
+    if(B.l[i]<l[m])l[m]=B.l[i];
+    if(B.l[i]-gi[m]<al[m])al[m]=B.l[i]-gi[m];
+    if(B.h[i]-gi[m]>ah[m])ah[m]=B.h[i]-gi[m];
+    c[m]=B.c[i];v[m]+=B.v[i];d1[m]=se.d;mask[m]|=1<<se.ty;map[i]=m;
+    if(!isMin)te[m]=B.t[i]+1;
+  }
+  const k=m+1,cut=a=>k<n?a.slice(0,k):a;   /* 複製成剛好的長度：只切不複製的話，每一份併好的 K 棒都會抓著 1 分 K 那麼長的記憶體不放（歷史很長時一份就幾百 MB） */
+  return{n:k,tf,kind:U,t:cut(t),te:cut(te),sb:cut(sb),o:cut(o),h:cut(h),l:cut(l),c:cut(c),v:cut(v),
+    si:cut(si),d0:cut(d0),d1:cut(d1),first:cut(first),mask:cut(mask),gb:cut(gb),gi:cut(gi),al:cut(al),ah:cut(ah),map};   /* map[i]：第 i 根 1 分 K 併進第幾根 K 棒，−1＝沒留下 */
+}
+/* 字串 → 短碼。瀏覽器裡存策略用到的指標、被清掉的策略時只存短碼，不存公式 */
+function fnv(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)}return(h>>>0).toString(36)}
+/* 指標。沒有值的地方是 NaN */
+function sma(x,n,p){
+  const out=new Float64Array(n).fill(NaN);let s=0;
+  for(let i=0;i<n;i++){s+=x[i];if(i>=p)s-=x[i-p];if(i>=p-1)out[i]=s/p}
+  return out;
+}
+/* 指數均線：從 start 那一根起算，前 p 根的平均當起點，之後每根新的占 2/(p+1) */
+function ema(x,n,p,start){
+  const out=new Float64Array(n).fill(NaN);
+  if(n-start<p)return out;
+  let s=0;for(let i=start;i<start+p;i++)s+=x[i];
+  let e=s/p;out[start+p-1]=e;
+  const k=2/(p+1);
+  for(let i=start+p;i<n;i++){e+=(x[i]-e)*k;out[i]=e}
+  return out;
+}
+/* RSI：漲幅、跌幅各自平滑平均，每根新的占 1/p */
+function rsi(x,n,p){
+  const out=new Float64Array(n).fill(NaN);
+  if(n<=p)return out;
+  let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=x[i]-x[i-1];if(d>0)g+=d;else l-=d}
+  g/=p;l/=p;out[p]=g+l===0?50:100*g/(g+l);
+  for(let i=p+1;i<n;i++){
+    const d=x[i]-x[i-1];
+    g=(g*(p-1)+(d>0?d:0))/p;l=(l*(p-1)+(d<0?-d:0))/p;
+    out[i]=g+l===0?50:100*g/(g+l);
+  }
+  return out;
+}
+/* MACD：快慢線差＝快線 − 慢線；訊號線＝快慢線差的指數均線；柱子＝快慢線差 − 訊號線（不乘 2） */
+function macd(x,n,f,s,g){
+  const ef=ema(x,n,f,0),es=ema(x,n,s,0),dif=new Float64Array(n).fill(NaN),hist=new Float64Array(n).fill(NaN);
+  for(let i=s-1;i<n;i++)dif[i]=ef[i]-es[i];
+  const sig=ema(dif,n,g,s-1);
+  for(let i=0;i<n;i++)hist[i]=dif[i]-sig[i];
+  return{dif,sig,hist};
+}
+/* 成本公式：算出來是「單邊幾點」。寫法跟 Python 一樣（比較多人看得懂）：數字、+ - * /、//（整除）、括號、max(a,b)、min(a,b)、int(x)（去掉小數），以及兩個名字：
+   price（那一根的收盤價）、point_value（這個商品一點多少錢）。舊的寫法 floor(x)、「價」、「每點」還是認得（以前存的設定才讀得回來）。不用 eval：自己拆成樹再算。
+   costNorm：把全形的數字與符號換成半形、拿掉空白。costParse：字串 → 樹，看不懂就丟出原因。costEval：樹 → 數字 */
+const costNorm=s=>String(s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\s+/g,'')
+  .replace(/．/g,'.').replace(/＋/g,'+').replace(/[－−]/g,'-').replace(/[×＊]/g,'*').replace(/[÷／]/g,'/').replace(/（/g,'(').replace(/）/g,')').replace(/[，、]/g,',');
+function costParse(s){
+  let p=0;
+  const bad=m=>{throw new Error(m)},near=()=>p>=s.length?'公式沒寫完':'看不懂「'+s.slice(p,p+6)+'」';
+  function atom(){
+    if(s[p]==='('){p++;const e=expr();if(s[p]!==')')bad('少了右括號');p++;return e}
+    if(s[p]==='-'){p++;return{op:'neg',a:atom()}}
+    if(s[p]==='+'){p++;return atom()}
+    for(const[w,v]of[['point_value','每點'],['price','價'],['每點','每點'],['價','價']])if(s.startsWith(w,p)){p+=w.length;return{v}}
+    for(const[w,op]of[['floor(','floor'],['int(','int']])if(s.startsWith(w,p)){p+=w.length;const a=expr();if(s[p]!==')')bad('少了右括號');p++;return{op,a}}
+    for(const f of['max','min'])if(s.startsWith(f+'(',p)){
+      p+=f.length+1;const a=expr();
+      if(s[p]!==',')bad(f+'( ) 裡要有兩個數，用逗號分開');
+      p++;const b=expr();
+      if(s[p]!==')')bad('少了右括號');
+      p++;return{op:f,a,b};
+    }
+    const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(p,p+40));
+    if(!m)bad(near());
+    p+=m[0].length;return{n:+m[0]};
+  }
+  function term(){let a=atom();while(s[p]==='*'||s[p]==='/'){let op=s[p++];if(op==='/'&&s[p]==='/'){p++;op='//'}a={op,a,b:atom()}}return a}   /* // 是整除 */
+  function expr(){let a=term();while(s[p]==='+'||s[p]==='-'){const op=s[p++];a={op,a,b:term()}}return a}
+  if(!s)bad('沒有填');
+  const t=expr();
+  if(p<s.length)bad(near());
+  return t;
+}
+function costEval(t,env){
+  if('n' in t)return t.n;
+  if('v' in t){const x=env[t.v];if(typeof x!=='number'||x!==x)throw new Error(t.v==='每點'?'這個商品沒有設定一點多少錢':'沒有價格');return x}
+  const a=costEval(t.a,env);
+  if(t.op==='neg')return -a;
+  if(t.op==='floor')return Math.floor(a);
+  if(t.op==='int')return Math.trunc(a);
+  const b=costEval(t.b,env);
+  return t.op==='+'?a+b:t.op==='-'?a-b:t.op==='*'?a*b:t.op==='/'?a/b:t.op==='//'?Math.floor(a/b):t.op==='max'?Math.max(a,b):Math.min(a,b);
+}
+/* 自訂指標的公式：算出來是每根 K 棒一個數。可以寫：
+   數字、+ - * /、括號；O H L C V（開、高、低、收、量，也可以直接寫這幾個中文字，或寫 OPEN HIGH LOW CLOSE VOLUME）；
+   SMA(x,n) 平均、EMA(x,n) 指數平均（算法同上面的指數均線）、STD(x,n) 標準差（除以 n 的那種）、SUM(x,n) 加總、HHV(x,n) 最大、LLV(x,n) 最小：都是最近 n 根（含這一根）；
+   REF(x,n) 前 n 根的 x；ABS(x) 絕對值；MAX(a,b)、MIN(a,b)。n 要寫 1～5000 的整數。
+   TIME（或寫「時間」）＝那一根結束的時刻；ENTRY（進場價）、ENTRYHIGH（進場後最高）、ENTRYLOW（進場後最低）、ENTRYBARS（進場後幾根）＝手上那個部位的，只有策略的出場條件能用。
+   條件（成立是 1、不成立是 0）：> < >= <=（有一邊沒有值，結果就沒有值）、&（而且）、|（或）、NOT(x)、CROSS(a,b)（前一根 a 不高於 b、這一根 a 高於 b）。
+   沒有值在 &、|、NOT、回測裡都當成「不成立」，所以 NOT(沒有值) 也是不成立。
+   先算乘除、再加減、再比大小、再 &、最後 |。
+   不用 eval：indNorm 整理字串（全形換半形、英文換大寫），indParse 拆成樹（看不懂就丟出原因），indEval 算。
+   沒有值是 NaN（除以 0 也算沒有值）；最近 n 根裡有一根沒有值，那一根的結果就沒有值 */
+const IVAR={O:'o',H:'h',L:'l',C:'c',V:'v',OPEN:'o',HIGH:'h',LOW:'l',CLOSE:'c',VOLUME:'v','開':'o','高':'h','低':'l','收':'c','量':'v',TIME:'tm',
+  '時間':'tm',ENTRY:'ep','進場價':'ep',ENTRYHIGH:'eh','進場後最高價':'eh','進場後最高':'eh',ENTRYLOW:'el','進場後最低價':'el','進場後最低':'el',ENTRYBARS:'eb',
+  '進場後幾根':'eb'};
+/* TIME：那一根 K 棒結束的時刻（見 barClock）。只有策略的出場條件能用的四個（手上那個部位的，見 indPoint、backtest）：
+   ENTRY 進場價、ENTRYHIGH／ENTRYLOW 進場以後（含進場那一根）最高價的最高、最低價的最低（移動停利用）、ENTRYBARS 進場以後過了幾根（進場那一根是 1） */
+const IPOS=new Set(['ep','eh','el','eb']);
+/* EHHV(x)、ELLV(x)：進場以後（含進場那一根）x 的最高、最低——x 是任何一條不看部位的式子（收盤、某條均線、C−SMA…），一樣只有出場條件能用。
+   移動停利要怎麼算（回落幾點、幾成、跌破什麼）不寫死，由使用者跟 agent 用這幾塊自己組 */
+const IPF=new Set(['EHHV','ELLV']);
+const IVARZH=Object.keys(IVAR).filter(k=>k.length>1&&!/^[A-Z]/.test(k)).sort((a,b)=>b.length-a.length);   /* 兩個字以上的中文寫法（時間、進場價…），長的先比 */
+const IFN={SMA:2,EMA:2,STD:2,SUM:2,HHV:2,LLV:2,REF:2,ABS:1,NOT:1,MAX:0,MIN:0,CROSS:0,EHHV:1,ELLV:1};   /* 2＝(x, 幾根)、1＝(x)、0＝(a, b) */
+const indNorm=s=>costNorm(s).toUpperCase().replace(/＞/g,'>').replace(/＜/g,'<').replace(/≥|≧/g,'>=').replace(/≤|≦/g,'<=').replace(/＝/g,'=').replace(/且|＆|&&/g,'&').replace(/或|｜|\|\|/g,'|');
+/* 指標庫的公式可以有參數（名稱是英文字母開頭、最多 4 個英數字，不能跟 O H L C V、SMA 這些撞名）：先把參數換成數字，再照一般的公式拆 */
+/* 把拆好的樹寫回公式的字 */
+const IVN={o:'O',h:'H',l:'L',c:'C',v:'V',tm:'TIME',ep:'ENTRY',eh:'ENTRYHIGH',el:'ENTRYLOW',eb:'ENTRYBARS'},IPREC={'|':1,'&':2,'>':3,'<':3,'>=':3,'<=':3,'+':4,'-':4,'*':5,'/':5};
+function indStr(t,up){
+  if('n' in t)return String(t.n);
+  if('v' in t)return IVN[t.v];
+  if(t.f)return t.f+'('+indStr(t.a)+('k' in t?','+t.k:t.b?','+indStr(t.b):'')+')';
+  if(t.op==='neg')return'-'+indStr(t.a,9);
+  const p=IPREC[t.op],s=indStr(t.a,p)+t.op+indStr(t.b,p+1);   /* 同一級的，右邊要加括號 */
+  return up>p?'('+s+')':s;
+}
+/* ENTRY、ENTRYHIGH、ENTRYLOW、ENTRYBARS：手上那個部位的東西，只有策略的出場條件能用（還沒進場就沒有值）。
+   indHasEp：式子裡有沒有用到其中一個；indEpBad：有沒有放在要看前幾根的算法裡（SMA、REF、CROSS…，回傳那個算法的名字）——前幾根可能還沒進場，沒有意義，不收 */
+const IWIN=new Set(['SMA','EMA','STD','SUM','HHV','LLV','REF','CROSS']);
+function indHasEp(t){return IPOS.has(t.v)||IPF.has(t.f)||!!(t.a&&indHasEp(t.a))||!!(t.b&&indHasEp(t.b))}
+function indEpBad(t){return IPF.has(t.f)?(indHasEp(t.a)?t.f:''):IWIN.has(t.f)?(indHasEp(t)?t.f:''):(t.a&&indEpBad(t.a))||(t.b&&indEpBad(t.b))||''}
+/* 只有數字的式子算出來是多少；裡面有開高低收量或別的算法就回 NaN */
+function indConst(t){
+  if('n' in t)return t.n;
+  if(t.op==='neg')return -indConst(t.a);
+  if(t.op==='+'||t.op==='-'||t.op==='*'||t.op==='/'){const a=indConst(t.a),b=indConst(t.b);return t.op==='+'?a+b:t.op==='-'?a-b:t.op==='*'?a*b:a/b}
+  return NaN;
+}
+/* 條件裡拿來比的那幾項：> < >= <=、CROSS 的兩邊（&、|、NOT 往裡面找）。單純的數字、開高低收量不算。回傳拆好的樹 */
+function indOperands(t,out=[]){
+  if(t.op==='&'||t.op==='|'){indOperands(t.a,out);indOperands(t.b,out)}
+  else if(t.f==='NOT')indOperands(t.a,out);
+  else if(t.f==='CROSS'||t.op==='>'||t.op==='<'||t.op==='>='||t.op==='<=')for(const x of[t.a,t.b])if(!('v' in x)&&indConst(x)!==indConst(x))out.push(x);
+  return out;
+}
+/* 一條公式是幾倍的價位：1＝跟價格同一個尺度（均線、通道），0＝差距或波動（收−均線、標準差），NaN＝看不出來（量、比值…） */
+function indPriceW(t){
+  if('n' in t)return 0;
+  if('v' in t)return t.v==='v'||t.v==='tm'||t.v==='eb'?NaN:1;
+  if(t.f){
+    const a=indPriceW(t.a);
+    if(t.f==='SMA'||t.f==='EMA'||t.f==='HHV'||t.f==='LLV'||t.f==='REF'||IPF.has(t.f))return a;
+    if(t.f==='SUM')return a*t.k;
+    if(t.f==='MAX'||t.f==='MIN')return a===indPriceW(t.b)?a:NaN;
+    if(t.f==='STD')return a===a?0:NaN;
+    return t.f==='ABS'&&a===0?0:NaN;
+  }
+  if(t.op==='neg')return -indPriceW(t.a);
+  const a=indPriceW(t.a),b=indPriceW(t.b);
+  if(t.op==='+')return a+b;
+  if(t.op==='-')return a-b;
+  if(t.op==='*'){const ca=indConst(t.a),cb=indConst(t.b);return ca===ca?ca*b:cb===cb?a*cb:NaN}
+  if(t.op==='/'){const cb=indConst(t.b);return cb===cb?a/cb:NaN}
+  return NaN;
+}
+function indFill(s,names,vals){return s.replace(/[A-Z][A-Z0-9]*/g,w=>{const i=names.indexOf(w);return i<0?w:String(vals[i])})}
+function indParse(s){
+  let p=0,deep=0;
+  const bad=m=>{throw new Error(m)},near=()=>p>=s.length?'公式沒寫完':'看不懂「'+s.slice(p,p+6)+'」';
+  const close=()=>{if(s[p]!==')')bad('少了右括號');p++};
+  function atom(){
+    if(++deep>60)bad('括號太多層');
+    try{
+      const ch=s[p]||'';
+      if(ch==='('){p++;const e=or();close();return e}
+      if(ch==='-'){p++;return{op:'neg',a:atom()}}
+      if(ch==='+'){p++;return atom()}
+      {const zw=IVARZH.find(w=>s.startsWith(w,p));if(zw){p+=zw.length;return{v:IVAR[zw]}}}
+      if(!/[A-Z]/.test(ch)&&Object.hasOwn(IVAR,ch)){p++;return{v:IVAR[ch]}}
+      const w=/^[A-Z]+/.exec(s.slice(p,p+12));
+      if(w){
+        const name=w[0];
+        if(s[p+name.length]!=='('){
+          if(!Object.hasOwn(IVAR,name))bad('看不懂「'+name+'」');
+          p+=name.length;return{v:IVAR[name]};
+        }
+        if(!Object.hasOwn(IFN,name))bad('沒有 '+name+'( ) 這種算法');
+        p+=name.length+1;
+        const a=or(),kind=IFN[name];
+        if(kind===1){close();return{f:name,a}}
+        if(s[p]!==',')bad(name+'( ) 裡要有兩項，用逗號分開');
+        p++;
+        if(kind===0){const b=or();close();return{f:name,a,b}}
+        const m=/^\d+/.exec(s.slice(p,p+8));
+        if(!m||+m[0]<1||+m[0]>5000||s[p+m[0].length]!==')')bad(name+'( ) 的第二項是「幾根」，要寫 1～5000 的整數');
+        p+=m[0].length+1;return{f:name,a,k:+m[0]};
+      }
+      const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(p,p+40));
+      if(!m)bad(near());
+      p+=m[0].length;return{n:+m[0]};
+    }finally{deep--}
+  }
+  function term(){let a=atom();while(s[p]==='*'||s[p]==='/'){const op=s[p++];a={op,a,b:atom()}}return a}
+  function expr(){let a=term();while(s[p]==='+'||s[p]==='-'){const op=s[p++];a={op,a,b:term()}}return a}
+  function cmp(){
+    let a=expr();
+    for(;;){
+      const two=s.slice(p,p+2),op=two==='>='||two==='<='?two:s[p]==='>'||s[p]==='<'?s[p]:'';
+      if(!op)return a;
+      p+=op.length;a={op,a,b:expr()};
+    }
+  }
+  function and(){let a=cmp();while(s[p]==='&'){p++;a={op:'&',a,b:cmp()}}return a}
+  function or(){let a=and();while(s[p]==='|'){p++;a={op:'|',a,b:and()}}return a}
+  if(!s)bad('沒有填');
+  const t=or();
+  if(p<s.length)bad(near());
+  return t;
+}
+/* 最近 p 根的加總；裡面有一根沒有值就沒有值 */
+function rollSum(x,n,p){
+  const out=new Float64Array(n).fill(NaN);let s=0,bad=0;
+  for(let i=0;i<n;i++){
+    const a=x[i];
+    if(a===a)s+=a;else bad++;
+    if(i>=p){const b=x[i-p];if(b===b)s-=b;else bad--}
+    if(i>=p-1&&!bad)out[i]=s;
+  }
+  return out;
+}
+/* 最近 p 根的標準差（除以 p）。這 p 根全都一樣時直接給 0（不然會算出一個很小的雜訊，拿它當除數會出大錯）。
+   算得起就每一根老老實實重算（最準）；根數乘上 p 太大（超過 lim）才用一進一出的累加，那時先減掉第一個有值的數，數字大（像價格）才不會失真 */
+function rollStd(x,n,p,lim=3e7){
+  const out=new Float64Array(n).fill(NaN);let bad=0;
+  if(n*p<=lim){
+    for(let i=0;i<n;i++){
+      if(x[i]!==x[i])bad++;
+      if(i>=p&&x[i-p]!==x[i-p])bad--;
+      if(i<p-1||bad)continue;
+      let m=0,lo=Infinity,hi=-Infinity;
+      for(let k=i-p+1;k<=i;k++){const a=x[k];m+=a;if(a<lo)lo=a;if(a>hi)hi=a}
+      if(lo===hi){out[i]=0;continue}
+      m/=p;let v=0;
+      for(let k=i-p+1;k<=i;k++){const d=x[k]-m;v+=d*d}
+      out[i]=Math.sqrt(v/p);
+    }
+    return out;
+  }
+  const hi=rollExt(x,n,p,1),lo=rollExt(x,n,p,-1);let base=NaN,s=0,ss=0;
+  for(let i=0;i<n;i++){
+    const a=x[i];
+    if(a===a){if(base!==base)base=a;const d=a-base;s+=d;ss+=d*d}else bad++;
+    if(i>=p){const b=x[i-p];if(b===b){const d=b-base;s-=d;ss-=d*d}else bad--}
+    if(i>=p-1&&!bad)out[i]=hi[i]===lo[i]?0:Math.sqrt(Math.max(0,p*ss-s*s))/p;
+  }
+  return out;
+}
+/* 最近 p 根的最大（sign＝1）或最小（sign＝−1） */
+function rollExt(x,n,p,sign){
+  const out=new Float64Array(n).fill(NaN),q=new Int32Array(n);let h=0,t=0,bad=0;
+  for(let i=0;i<n;i++){
+    const a=x[i];
+    if(a!==a)bad++;
+    else{while(t>h&&(x[q[t-1]]-a)*sign<=0)t--;q[t++]=i}
+    if(i>=p&&x[i-p]!==x[i-p])bad--;
+    while(t>h&&q[h]<=i-p)h++;
+    if(i>=p-1&&!bad)out[i]=x[q[h]];
+  }
+  return out;
+}
+/* 指數平均：連續 p 根有值，先用這 p 根的平均當起點，之後每根新的占 2/(p+1)；遇到沒有值的就中斷，後面重新起算 */
+function emaGap(x,n,p){
+  const out=new Float64Array(n).fill(NaN),k=2/(p+1);let run=0,s=0,e=0;
+  for(let i=0;i<n;i++){
+    const a=x[i];
+    if(a!==a){run=0;s=0;continue}
+    run++;
+    if(run<=p){s+=a;if(run===p){e=s/p;out[i]=e}}
+    else{e+=(a-e)*k;out[i]=e}
+  }
+  return out;
+}
+/* TIME：每一根 K 棒結束的時刻，寫成「時×100＋分」（13:45 是 1345，半夜 12 點是 0），照交易所當地的時間（S.zone；沒有就當 UTC）。
+   條件在這一根收盤時判斷、下一根開盤成交，所以「TIME>=1340」成立的那一筆是在 13:40 那個時刻成交 */
+function barClock(S){
+  if(S.tm)return S.tm;
+  const n=S.n,r=new Float64Array(n);let ps=null,off=0;
+  for(let i=0;i<n;i++){
+    const k=S.si?S.si[i]:0;
+    if(k!==ps){ps=k;off=S.zone&&S.te?zoff(S.zone,S.te[i]):0}
+    const m=S.te?((S.te[i]+off)%1440+1440)%1440:0;r[i]=Math.floor(m/60)*100+m%60;
+  }
+  return S.tm=r;
+}
+/* 當沖用：每一根是不是它那一盤的最後一根。日 K 以上一根就是一盤（整個都是最後一根，所以當沖策略不會有進出） */
+function sessLast(S){
+  const n=S.n,L=new Uint8Array(n);
+  if(S.kind!=='m'||!S.si){L.fill(1);return L}
+  for(let i=0;i<n;i++)L[i]=i===n-1||S.si[i+1]!==S.si[i]?1:0;
+  return L;
+}
+/* 兩項的算法（加減乘除、MAX、MIN、&、|、比大小）：indEval 與 indPoint 用同一份 */
+function indBin(t){
+  return t.f==='MAX'?Math.max:t.f==='MIN'?Math.min:t.op==='+'?(x,y)=>x+y:t.op==='-'?(x,y)=>x-y:t.op==='*'?(x,y)=>x*y:t.op==='/'?(x,y)=>x/y
+    :t.op==='&'?(x,y)=>x&&y?1:0:t.op==='|'?(x,y)=>x||y?1:0
+    :(x,y)=>x!==x||y!==y?NaN:(t.op==='>'?x>y:t.op==='<'?x<y:t.op==='>='?x>=y:x<=y)?1:0;   /* 比大小：有一邊沒有值，結果就沒有值 */
+}
+/* 有 ENTRY 那幾個的出場條件用：回傳 f(i, ep, st)＝第 i 根收盤時的結果——ep 進場價、st＝{hi 進場後最高, lo 進場後最低, n 進場後幾根, ei 進場在第幾根}（沒給 st 那幾個就沒有值）。
+   算法跟 indEval 一樣，沒有值是 NaN。沒用到的那幾塊先整條算好；用到的只能是一根自己算得出來的（加減乘除、比大小、&、|、NOT、ABS、MAX、MIN），放在別的算法裡就丟出原因 */
+function indPoint(t,S){
+  const fin=x=>x-x===0?x:NaN;
+  function mk(t){
+    if(!indHasEp(t)){const A=indEval(t,S);return i=>A[i]}
+    if('v' in t)return t.v==='ep'?(i,ep)=>ep:t.v==='eh'?(i,ep,st)=>st?st.hi:NaN:t.v==='el'?(i,ep,st)=>st?st.lo:NaN:(i,ep,st)=>st?st.n:NaN;
+    if(IPF.has(t.f)){   /* 進場那一根到第 i 根，x 的最高（最低）；中間有一根沒有值就沒有值。跟價格同一個尺度的 x 抱過換月時，換算成現在這個合約的價位 */
+      if(indHasEp(t.a))throw new Error('ENTRY 不能放在 '+t.f+'( ) 裡面');
+      const A=indEval(t.a,S),w=indPriceW(t.a),W=w===w&&S.gb?w:0,G=W?rollOff(S):null,gi=S.gi,up=t.f==='EHHV';
+      const gc=j=>W*(G[j]+(gi?gi[j]:0));
+      let ce=-1,ci=-1,m=NaN,bad=0;
+      return(i,ep,st)=>{
+        if(!st||!(st.ei>=0)||i<st.ei)return NaN;
+        if(st.ei!==ce||i<ci){ce=st.ei;ci=st.ei-1;m=NaN;bad=0}
+        for(let j=ci+1;j<=i;j++){const v=W?A[j]-gc(j):A[j];if(v!==v)bad=1;else if(m!==m||(up?v>m:v<m))m=v}
+        ci=i;
+        return bad?NaN:W?m+gc(i):m;
+      };
+    }
+    const a=mk(t.a);
+    if(t.op==='neg')return(i,ep,st)=>-a(i,ep,st);
+    if(t.f==='ABS')return(i,ep,st)=>Math.abs(a(i,ep,st));
+    if(t.f==='NOT')return(i,ep,st)=>a(i,ep,st)===0?1:0;
+    if(t.f&&t.f!=='MAX'&&t.f!=='MIN')throw new Error('ENTRY 不能放在 '+t.f+'( ) 裡面');
+    const b=mk(t.b),g=indBin(t);
+    return(i,ep,st)=>fin(g(a(i,ep,st),b(i,ep,st)));
+  }
+  const f=mk(t);
+  return(i,ep,st)=>fin(f(i,ep,st));
+}
+function indEval(t,S){
+  const n=S.n,fill=x=>new Float64Array(n).fill(x),fin=x=>x-x===0?x:NaN;
+  function ev(t){   /* 回傳一個數，或每根一個數 */
+    if('n' in t)return t.n;
+    if('v' in t)return t.v==='tm'?barClock(S):IPOS.has(t.v)?NaN:S[t.v];   /* ENTRY 那幾個在這裡沒有值（還沒進場）；有部位時的算法在 indPoint */
+    if(t.op==='neg'){const a=ev(t.a);return typeof a==='number'?-a:a.map(x=>-x)}
+    if(IPF.has(t.f))return NaN;   /* 進場以後的最高、最低：空手時沒有值（有部位時的算法在 indPoint） */
+    if(t.f&&!('b' in t)){
+      let a=ev(t.a);
+      if(typeof a==='number')a=fill(a);
+      const k=t.k;
+      if(t.f==='ABS')return a.map(x=>Math.abs(x));
+      if(t.f==='NOT')return a.map(x=>x===0?1:0);   /* 沒有值的不算成立，反過來也不算 */
+      if(t.f==='SUM')return rollSum(a,n,k);
+      if(t.f==='SMA'){const r=rollSum(a,n,k);for(let i=0;i<n;i++)r[i]/=k;return r}
+      if(t.f==='EMA')return emaGap(a,n,k);
+      if(t.f==='STD')return rollStd(a,n,k);
+      if(t.f==='HHV')return rollExt(a,n,k,1);
+      if(t.f==='LLV')return rollExt(a,n,k,-1);
+      const r=fill(NaN);for(let i=k;i<n;i++)r[i]=a[i-k];return r;   /* REF */
+    }
+    const a=ev(t.a),b=ev(t.b),na=typeof a==='number',nb=typeof b==='number';
+    if(t.f==='CROSS'){   /* 前一根 a 不高於 b、這一根 a 高於 b */
+      const r=new Float64Array(n),A=i=>na?a:a[i],B=i=>nb?b:b[i];
+      for(let i=1;i<n;i++)r[i]=A(i)>B(i)&&A(i-1)<=B(i-1)?1:0;
+      return r;
+    }
+    const g=indBin(t);
+    if(na&&nb)return fin(g(a,b));
+    const r=new Float64Array(n);
+    for(let i=0;i<n;i++)r[i]=fin(g(na?a:a[i],nb?b:b[i]));
+    return r;
+  }
+  const r=ev(t);
+  return typeof r==='number'?fill(fin(r)):Float64Array.from(r,fin);
+}
+/* 換月價差的累計：G[i]＝到第 i 根開盤為止，前面每一次換月的價差加起來（S.gb、S.gi，沒有就全是 0）。
+   價位減掉它，就是一條沒有換月跳空的價位：兩個價位各減各的累計再相減，中間換月的跳空就不算在損益裡 */
+function rollOff(S){
+  const n=S.n,G=new Float64Array(n),gb=S.gb,gi=S.gi;
+  if(!gb)return G;
+  let g=0;
+  for(let i=0;i<n;i++){g+=gb[i];G[i]=g;g+=gi[i]}
+  return G;
+}
+/* 回測。ent、ext：每根 K 棒收盤時，進場、出場條件成不成立（不是 0、而且有值，就算成立）。dir：1 做多、−1 做空。
+   ent2、ext2（可以不給）：另一個方向（−dir）的進場、出場條件。兩邊都給就是多空都做；兩邊同時可以進場時，先看 dir 這一邊。
+   規則：條件在收盤時判斷，下一根的開盤價成交（下一根市價）；同時只有一個部位、一口；
+        空手時進場條件成立、出場條件沒成立才進場（剛在這一根出場的也算空手：條件出場的同一個開盤價可以反手進另一邊）；
+        有部位時：出場條件成立 → 下一根開盤出場（'sig'）；資料最後一根還有部位 → 用最後一根的收盤價算（'end'）。
+        換月（結算）不是進出場的理由：部位照抱，只是換月那一下新舊合約的價差不算損益。
+   回傳每一筆：{ei 進場成交在第幾根, xi 出場在第幾根, ep 進場價, xp 出場價, pts 賺幾點（還沒扣成本；已經扣掉抱著時換月的價差；幾口加起來）, why, dir 這一筆做多（1）還是做空（−1）,
+               g0 進場時換月價差的累計, adj 抱著的時候換月的價差合計（沒遇到換月是 0）, q 這一筆幾口, qe 那一次進場總共幾口, part 分批出場的條件出的}
+   opt（可以不給）：{lots 一次進幾口（沒給是 1）, ef、ef2：出場條件裡有 ENTRY 那幾個時給 f(i, 進場價, st)（indPoint；ext、ext2 照樣要給，空手時「出場條件沒成立才進場」看的是它，那時候 ENTRY 沒有值）,
+                    parts、parts2：分批出場 [{q 幾口, f(i, 進場價)}]}。
+   口數與分批出場（「要一次買兩口，先停利一口，另一口當沖」）：一次進場就進完 lots 口、不加碼；
+   - 有部位、出場條件沒成立時，看每一條還沒用過的分批出場條件：成立的那幾條口數加起來（最多到手上剩的），下一根開盤出場；一條一次進場只用一次；
+   - 出場條件成立、當沖收盤前、資料到底：手上剩的全部出場。
+   - 每一批出場各是一筆（同一次進場的幾筆 ei、ep 一樣，排在一起，照出場先後）；全部出完才算空手。
+   - 條件讓部位全部出場的那一根，同一邊不再進場（另一邊可以反手）；下一根起照一般的規則。
+   給條件的進場價、進場後最高最低，都換算成「現在這個合約」的價位（抱過換月就加上換月的價差）：所以 C>=ENTRY+50 就是「不算換月跳空、賺了 50 點」，跟 pts 的算法一致。
+   進場後最高、最低看每一根的最高價、最低價（K 棒裡面換月的用換算過的 ah、al），從進場那一根算起。 */
+/* last：當沖的策略才給（sessLast(S)，每一根是不是它那一盤的最後一根）。當沖＝絕不留倉（「當沖出場條件可以另設，但最基本是（收盤時間 − 一根 K 棒）出場，絕不留倉」）：
+   - 下一根是那一盤的最後一根時，還有部位就在它的開盤價出場（＝收盤前一根 K 棒的時刻；照舊是「這一根收盤決定、下一根開盤成交」，那一筆記 day:1）；
+   - 最後一根不進場（進了就出不掉）。所以部位不會抱到下一盤 */
+function backtest(S,ent,ext,dir,ent2,ext2,last,opt){
+  const n=S.n,T=[],on=x=>x===x&&x!==0,G=rollOff(S),gi=S.gi,o=opt||{},Q=o.lots>1?o.lots:1;
+  const A={x:ext,f:o.ef,p:o.parts||[],d:dir},B=ent2?{x:ext2,f:o.ef2,p:o.parts2||[],d:-dir}:null;
+  const dyn=!!(A.f||A.p.length||(B&&(B.f||B.p.length))),hh=S.ah||S.h,ll=S.al||S.l,st={hi:NaN,lo:NaN,n:0,ei:-1};   /* dyn：有沒有要照部位算的條件；st：給那些條件看的（每一根更新） */
+  let ei=-1,ep=0,epn=0,mh=0,ml=0,P=A,left=0,used=0,blk=null;   /* epn：換算成現在這個合約的進場價；mh、ml：進場以後最高、最低（扣掉換月價差的累計） */   /* blk：這一根剛因為條件全部出場的那一邊——同一根不再進同一邊（出場條件成立就不進場；有 ENTRY 的出場條件空手時看不出來，所以另外記） */
+  const out=i=>on(P.f?P.f(i,epn,st):P.x[i]);
+  const done=(q,xi,xp,why,g1,day,part)=>{
+    const d=P.d,g0=G[ei],adj=g1-g0,t={ei,xi,ep,xp,pts:q*d*(xp-ep-adj),why,dir:d,g0,adj,q,qe:Q};
+    if(day)t.day=1;if(part)t.part=1;
+    T.push(t);left-=q;if(left<=0)ei=-1;
+  };
+  for(let i=0;i<n;i++){
+    blk=null;
+    if(ei>=0&&dyn){
+      const cur=G[i]+(gi?gi[i]:0),a=hh[i]-G[i],b=ll[i]-G[i];
+      if(i===ei||a>mh)mh=a;if(i===ei||b<ml)ml=b;
+      epn=ep+(cur-G[ei]);st.hi=mh+cur;st.lo=ml+cur;st.n=i-ei+1;st.ei=ei;
+    }
+    if(ei>=0){
+      if(i===n-1)done(left,i,S.c[i],'end',G[i]+(gi?gi[i]:0));
+      else if(last&&last[i+1])done(left,i+1,S.o[i+1],'sig',G[i+1],!out(i));   /* 當沖：條件剛好也成立的，算條件出場 */
+      else if(out(i)){done(left,i+1,S.o[i+1],'sig',G[i+1]);blk=P}
+      else if(P.p.length){   /* 分批出場：這一根成立的那幾條（還沒用過的）口數加起來 */
+        let q=0;
+        for(let k=0;k<P.p.length;k++)if(!(used>>k&1)&&on(P.p[k].f(i,epn,st))){used|=1<<k;q+=P.p[k].q}
+        if(q>left)q=left;
+        if(q>0){done(q,i+1,S.o[i+1],'sig',G[i+1],0,1);if(ei<0)blk=P}
+      }
+    }
+    if(ei<0&&i<n-1&&!(last&&last[i+1])){
+      if(blk!==A&&on(ent[i])&&!on(ext[i])){ei=i+1;ep=S.o[i+1];P=A;left=Q;used=0}
+      else if(B&&blk!==B&&on(ent2[i])&&!on(ext2[i])){ei=i+1;ep=S.o[i+1];P=B;left=Q;used=0}
+    }
+  }
+  return T;
+}
+/* 績效：每一筆要先有 net（扣掉成本後賺幾點）、cost（這一筆的成本幾點）、bars（抱了幾根） */
+function btStats(T){
+  const R={n:T.length,win:0,loss:0,net:0,gross:0,cost:0,gw:0,gl:0,best:NaN,worst:NaN,dd:0,streak:0,bars:0};
+  let cum=0,peak=0,run=0;
+  for(const t of T){
+    R.net+=t.net;R.gross+=t.pts;R.cost+=t.cost;R.bars+=t.bars;
+    if(t.net>0){R.win++;R.gw+=t.net;run=0}else{if(t.net<0){R.loss++;R.gl-=t.net}run=t.net<0?run+1:0;if(run>R.streak)R.streak=run}
+    if(!(t.net<=R.best))R.best=t.net;
+    if(!(t.net>=R.worst))R.worst=t.net;
+    cum+=t.net;if(cum>peak)peak=cum;if(peak-cum>R.dd)R.dd=peak-cum;
+  }
+  R.rate=R.n?R.win/R.n:NaN;R.avg=R.n?R.net/R.n:NaN;R.avgW=R.win?R.gw/R.win:NaN;R.avgL=R.loss?-R.gl/R.loss:NaN;
+  R.ratio=R.win&&R.loss?R.avgW/-R.avgL:NaN;R.pf=R.gl>0?R.gw/R.gl:NaN;R.avgBars=R.n?R.bars/R.n:NaN;
+  return R;
+}
+/* 逐根的累計淨損益：eq[i] 是第 i 根收盤時（抱著的部位照收盤價算），wr[i] 是這一根裡對部位最不利的那個價位時。
+   每一筆要先有 net、c0（進場那一邊的成本，幾口加起來）、dir、g0、q（幾口，沒有就當 1）。進場的成本在進場那一根就扣，出場的成本在出場那一根扣。抱著時換月的價差不算（rollOff）。
+   open：現在還抱著的那幾筆（分批出場時，同一次進場的幾筆會同時在裡面；照出場先後排） */
+function btCurve(S,T){
+  const n=S.n,eq=new Float64Array(n),wr=new Float64Array(n),G=rollOff(S),gi=S.gi,lo=S.al||S.l,hi=S.ah||S.h;
+  let k=0,real=0,open=[];
+  for(let i=0;i<n;i++){
+    /* 一開盤就出場；同一個開盤價反手進場的那一筆接著算。幾個策略合在一起時，先出場的不一定排在最前面，所以整串都看 */
+    if(open.length&&
+      open.some(t=>t.xi===i&&t.why==='sig'))open=open.filter(t=>{if(t.xi!==i||t.why!=='sig')return true;real+=t.net;return false});
+    while(k<T.length&&T[k].ei<=i)open.push(T[k++]);
+    if(!open.length){eq[i]=wr[i]=real;continue}
+    let e=real,w=real,gone=0,nq=0;
+    for(const t of open)nq+=(t.q||1)*t.dir;
+    const wp=nq<0?hi[i]:lo[i];   /* 最不利的價位：照手上加起來是多還是空（幾個策略合在一起時可能有多有空，同一個時刻只有一個價位） */
+    for(const t of open){
+      const qd=(t.q||1)*t.dir,x=t.ep-t.g0+G[i],c=w-t.c0-qd*x+qd*wp;   /* 這一根裡面換月的：高低已經換算成開盤那個合約的價位 */
+      if(i===t.xi){const a=w+t.net;w=a<c?a:c;e+=t.net;gone++}
+      else{w=c;e=e-t.c0-qd*x+qd*(S.c[i]-(gi?gi[i]:0))}
+    }
+    eq[i]=e;wr[i]=w;
+    if(gone)open=open.filter(t=>{if(t.xi!==i)return true;real+=t.net;return false});
+  }
+  return{eq,wr};
+}
+/* 一個交易日一筆：{d 交易日, i0～i1−1 這一天是第幾根到第幾根, eq 這天收盤後的累計, pl 這天的損益, pos 這天有沒有抱過部位, nin 進場幾筆, nout 出場幾筆} */
+function btDays(S,T,C){
+  const D=[],di=new Int32Array(S.n);
+  for(let i=0;i<S.n;i++){
+    if(!D.length||D[D.length-1].d!==S.d0[i])D.push({d:S.d0[i],i0:i,i1:i,eq:0,pl:0,pos:0,nin:0,nout:0});
+    const x=D[D.length-1];x.i1=i+1;x.eq=C.eq[i];di[i]=D.length-1;
+  }
+  let prev=0;
+  for(const x of D){x.pl=x.eq-prev;prev=x.eq}
+  let pe=-1,ps;   /* 進場幾筆：同一次進場、分批出場的那幾筆只算一次進場（sx：幾個策略合在一起時，這一筆是第幾個策略的） */
+  for(const t of T){if(t.ei!==pe||t.sx!==ps){D[di[t.ei]].nin++;pe=t.ei;ps=t.sx}D[di[t.xi]].nout++;for(let j=di[t.ei];j<=di[t.xi];j++)D[j].pos=1}
+  return D;
+}
+/* 一個交易日一筆（跟 btDays 同樣的欄位），用 1 分 K 一天一天算：一根 K 棒超過一天（多日、週、月 K）時用這個，每日損益才是真的每一天的。
+   B：1 分 K（c 收盤、si 第幾盤），SES：每一盤（d 交易日）。每一筆要先有 net、c0、dir。
+   部位什麼時候在：進場那一根的第一分鐘起；條件出場（sig）到出場那一根開盤前；資料到底的到那一根最後一分鐘。抱著時換月的價差不算（跟上一根留下來的 1 分 K 之間換了月，就把價差記進累計 gc）。
+   i0、i1：這一天對到第幾根 K 棒——一根 K 棒算在它最後一天那一筆（其他幾天 i1＝i0，是空的），分段算績效時才不會重複 */
+function btDaysFine(S,T,B,SES){
+  const D=[],lastJ=new Int32Array(S.n).fill(-1),firstJ=new Int32Array(S.n).fill(-1);
+  for(let j=0;j<B.n;j++){const m=S.map[j];if(m>=0){lastJ[m]=j;if(firstJ[m]<0)firstJ[m]=j}}
+  let k=0,real=0,open=[],cur=null,pj=-1,gc=0;const GE=new Map();   /* open：現在還抱著的那幾筆（同一次進場、分批出場的會同時在裡面）；GE：每一筆進場當時的換月價差累計 */
+  for(let j=0;j<B.n;j++){
+    const m=S.map[j];
+    if(m<0)continue;
+    if(pj>=0&&B.si[j]!==B.si[pj])for(let q=B.si[pj]+1;q<=B.si[j];q++)if(SES[q].roll){gc+=B.o[j]-B.c[pj];break}
+    pj=j;
+    const d=SES[B.si[j]].d;
+    if(!cur||cur.d!==d){cur={d,i0:m,i1:m,eq:0,pl:0,pos:0,nin:0,nout:0};D.push(cur)}
+    if(j===firstJ[m]){
+      /* 這一分鐘開始前就出場了 */
+      if(open.length&&
+        open.some(t=>t.xi===m&&t.why==='sig'))open=open.filter(t=>{if(t.xi!==m||t.why!=='sig')return true;real+=t.net;cur.nout++;cur.pos=1;
+          GE.delete(t);return false});
+      for(let first=true,ps;k<T.length&&T[k].ei===m;k++){const t=T[k];if(first||t.sx!==ps){cur.nin++;first=false;ps=t.sx}open.push(t);GE.set(t,gc)}
+    }
+    if(open.length)cur.pos=1;
+    {let e=real;for(const t of open)e=e-t.c0+(t.q||1)*t.dir*(B.c[j]-gc-(t.ep-GE.get(t)));cur.eq=e}
+    if(j===lastJ[m]&&open.some(t=>t.xi===m&&t.why!=='sig')){   /* 這一根收盤出場 */
+      open=open.filter(t=>{if(t.xi!==m||t.why==='sig')return true;real+=t.net;cur.nout++;cur.pos=1;return false});
+      if(!open.length)cur.eq=real;
+    }
+    if(j===lastJ[m])cur.i1=m+1;
+  }
+  let prev=0;
+  for(const x of D){x.pl=x.eq-prev;prev=x.eq}
+  return D;
+}
+/* 第 a 個到第 b−1 個交易日這一段的績效。損益照每天收盤後的累計算，所以跨過分界的那一筆，損益會分在兩邊；筆數與勝率照進場那一天歸。
+   sharpe：每天損益的平均÷標準差×√252（這一段的每個交易日都算，沒部位的日子是 0）。
+   ddf：最大回落，含抱著時的浮動（高點看收盤，低點看每一根最不利的價位），ddA、ddB 是高點、低點在第幾根（ddA＝−1 是這一段的開頭）。
+   uw：最久連續幾個交易日收盤後的累計低於前面的高點 */
+function btSpan(T,C,D,a,b){
+  const R={days:Math.max(0,b-a),act:0,up:0,down:0,n:0,win:0,rate:NaN,net:0,sharpe:NaN,ddf:0,ddA:-1,ddB:-1,uw:0};
+  if(b<=a)return R;
+  const i0=D[a].i0,i1=D[b-1].i1,start=a?D[a-1].eq:0;
+  let peak=start,pi=-1,s=0,pk=start,run=0;
+  for(let i=i0;i<i1;i++){const d=peak-C.wr[i];if(d>R.ddf){R.ddf=d;R.ddA=pi;R.ddB=i}if(C.eq[i]>peak){peak=C.eq[i];pi=i}}
+  for(let j=a;j<b;j++){
+    const x=D[j];s+=x.pl;
+    if(x.pos)R.act++;
+    if(x.pl>0)R.up++;else if(x.pl<0)R.down++;
+    if(x.eq>=pk){pk=x.eq;run=0}else if(++run>R.uw)R.uw=run;
+  }
+  R.net=D[b-1].eq-start;
+  if(R.days>1){const m=s/R.days;let v=0;for(let j=a;j<b;j++)v+=(D[j].pl-m)**2;v/=R.days-1;if(v>1e-12)R.sharpe=m/Math.sqrt(v)*Math.sqrt(252)}
+  for(const t of T)if(t.ei>=i0&&t.ei<i1){R.n++;if(t.net>0)R.win++}
+  if(R.n)R.rate=R.win/R.n;
+  return R;
+}
+/* 一串數字的分布：n 幾個、mean 平均、med 中位數、skew 偏度（三階動差÷標準差的三次方；正的＝右偏，尾巴在右邊；少於 3 個或全部一樣就沒有）、
+   直條：寬度 w 取好看的數（1、2、5 乘 10 的幾次方），邊界對齊 0，第 i 條是 [(b0+i)×w, (b0+i+1)×w)，cnt[i] 是裡面有幾個。沒有數字回 null */
+function distOf(xs){
+  const n=xs.length;
+  if(!n)return null;
+  let lo=Infinity,up=-Infinity,s=0;
+  for(const x of xs){s+=x;if(x<lo)lo=x;if(x>up)up=x}
+  const mean=s/n;let m2=0,m3=0;
+  for(const x of xs){const d=x-mean;m2+=d*d;m3+=d*d*d}
+  m2/=n;m3/=n;
+  const so=Array.from(xs).sort((a,b)=>a-b),med=n%2?so[(n-1)/2]:(so[n/2-1]+so[n/2])/2;
+  const want=Math.max(6,Math.min(40,Math.round(Math.sqrt(n)*1.5))),raw=(up-lo)/want||Math.abs(lo)/5||1,p=10**Math.floor(Math.log10(raw)),w=[1,2,5,10].map(k=>k*p).find(v=>v>=raw*(1-1e-9))||10*p;
+  const b0=Math.floor(lo/w),cnt=new Array(Math.floor(up/w)-b0+1).fill(0);
+  for(const x of xs)cnt[Math.floor(x/w)-b0]++;
+  return{n,mean,med,skew:n>2&&m2>1e-12*Math.max(1,mean*mean)?m3/m2**1.5:NaN,lo,up,w,b0,cnt};
+}
+/*PURE-END*/
+
+/* ================= 小工具 ================= */
+const $=s=>document.querySelector(s);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=(x,d=0)=>x==null||x!==x?'—':x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(x,d=0)=>x==null||x!==x?'—':(x>0?'+':x<0?'−':'')+fmt(Math.abs(x),d);
+const p2=x=>String(x).padStart(2,'0');
+/* 圖上的時刻一律經過這幾個函式換算；用哪個時區看，見下面的 dispZone() */
+const zo=m=>zoff(dispZone(),m);                                  /* UTC 第 m 分鐘時，畫面用的時區快幾分鐘 */
+const dayMin=m=>mod1440(m+zo(m));                                /* UTC 第幾分鐘 → 畫面時區當天的第幾分鐘 */
+const hm0=x=>p2(Math.floor(x/60))+':'+p2(x%60);
+const hm=m=>hm0(dayMin(m));
+const calMD=m=>{const d=new Date((m+zo(m))*6e4);return (d.getUTCMonth()+1)+'/'+d.getUTCDate()};   /* 畫面時區的月/日 */
+const calWk=m=>'日一二三四五六'[new Date((m+zo(m))*6e4).getUTCDay()];                                  /* 畫面時區的星期幾 */
+const utcTag=o=>{const a=Math.abs(o);return o?'UTC'+(o>0?'+':'−')+Math.floor(a/60)+(a%60?':'+p2(a%60):''):'UTC'};
+const dY=d=>Math.floor(d/1e4),dM=d=>Math.floor(d/100)%100;
+const dOf=d=>dM(d)+'/'+d%100;
+const dFull=d=>dY(d)+'-'+p2(dM(d))+'-'+p2(d%100);
+const wkOf=d=>'日一二三四五六'[((dayNo(d)+4)%7+7)%7];
+const C={s1:'#191919',s3:'#2c2c2c',line:'#2e2e2e',day:'#454545',grid:'#232323',t1:'#efefef',t2:'#a8a8a8',up:'#eb6263',dn:'#00a888'};
+const LINE=['#f5c542','#4aa8ff','#c77dff','#ff8f5a','#5ad6c5','#e06bb1'];
+const FONT='12px "Microsoft JhengHei UI","Microsoft JhengHei",system-ui,sans-serif';
+const AX=66,TAX=22,SB=12,MINH=36,VOLH=90,SUBH=120,MAXH=2000,MAXSUB=6,MAXIND=60,KEY='Magician.v1',OLDKEY='看盤面板.v1',TKEY='看盤面板.對話.v1';   /* OLDKEY：改名前存設定的地方，讀過就搬到 KEY；TKEY 只用來清掉舊版存過的對話 */
+const BIG=[['D','日'],['W','週'],['M','月']];
+const TZS=[['ex','交易所當地'],['utc','UTC'],['pc','這台電腦']];   /* 「時間」那格的選項 */
+const okTz=k=>TZS.some(x=>x[0]===k),tzName=k=>(TZS.find(x=>x[0]===k)||TZS[0])[1];
+/* 週期：數字＝幾分鐘；'D' 'W' 'M'＝一日、一週、一月；'2D' '3W' '6M'＝幾日、幾週、幾月（1 不寫）。tfU 是單位（分鐘是 'm'），tfN 是幾 */
+const UNITS=[['m','分'],...BIG],MAXBIG=999;
+const okTf=tf=>typeof tf==='string'?/^([2-9]|[1-9]\d{1,2})?[DWM]$/.test(tf):Number.isInteger(tf)&&tf>=1&&tf<=1440;
+const tfU=tf=>typeof tf==='number'?'m':tf[tf.length-1],tfN=tf=>typeof tf==='number'?tf:parseInt(tf,10)||1;
+const mkTf=(n,u)=>u==='m'?n:(n===1?'':n)+u;
+const tfName=tf=>typeof tf==='number'?tf+'分':(tfN(tf)>1?tfN(tf)+' ':'')+(BIG.find(x=>x[0]===tfU(tf))||['',''])[1];
+/* 成本拆成兩格：手續費、稅，都是「單邊幾點」，進場、出場各算一次。每一格可以填數字，或公式。
+   ST.cost＝{fee, tax, td}：fee、tax 是整理過的字串，''＝沒填（當 0）；td＝用預設的那一組（true 時兩格自己填的字先放著不用）。
+   稅的預設：照價位分級，每一萬點多 1 點、最少 2 點 */
+const COSTLEN=120,TREES=new Map(),TAXDEF='max(2,price//10000+1)',FEEDEF='0';   /* 預設是一組：手續費 0（已經算在稅那條公式裡）＋稅這條公式 */   /* TREES：公式字串 → 拆好的樹 */
+function costText(x){   /* 檢查一條公式：合格回傳整理過的字串；不合格回 ''，原因放在 costText.err */
+  costText.err='';
+  if(typeof x!=='string'){costText.err='不是文字';return''}
+  const t=costNorm(x);
+  if(t.length>COSTLEN){costText.err=`太長了（最多 ${COSTLEN} 個字）`;return''}
+  try{TREES.set(t,costParse(t))}catch(e){costText.err=e.message;return''}
+  return t;
+}
+costText(TAXDEF);costText(FEEDEF);
+function costOk(x){   /* 一格填的東西：合格回傳整理過的字串；不合格回 ''，原因放在 costOk.err。只有數字的（沒用到價、每點）當場就看是不是 0 以上 */
+  const t=costText(x);costOk.err=costText.err;
+  if(!t)return'';
+  try{const v=costEval(TREES.get(t),{});if(!(v>=0&&v<Infinity)){costOk.err='要是 0 以上的數';return''}}catch(e){}
+  return t;
+}
+const fmtPt=x=>(Math.round(x*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const sgp=x=>x==null||x!==x?'—':(x>0?'+':x<0?'−':'')+fmtPt(Math.abs(x));
+const okWin=w=>Array.isArray(w)&&w.length===2&&w.every(x=>Number.isInteger(x)&&x>=0&&x<1440)&&w[0]!==w[1];
+/* 日期起迄：[起, 迄]，是 20261221 這種數字，哪一邊是 null 就是那一邊不限；照交易日算 */
+const okDay=d=>{if(!Number.isInteger(d)||d<19000101||d>29991231)return false;
+  const t=new Date(Date.UTC(Math.floor(d/1e4),Math.floor(d/100)%100-1,d%100));
+  return t.getUTCFullYear()*1e4+(t.getUTCMonth()+1)*100+t.getUTCDate()===d};
+const okRng=r=>Array.isArray(r)&&r.length===2&&r.every(x=>x===null||okDay(x))&&(r[0]!==null||r[1]!==null)&&(r[0]===null||r[1]===null||r[0]<=r[1]);
+const rngTxt=r=>`${r[0]?dFull(r[0]):'最早'}～${r[1]?dFull(r[1]):'最新'}`;
+/* 使用者填的時間：08:45、8:45、0845、845、9（＝09:00）→ 當天第幾分鐘；看不懂回 NaN */
+const half=s=>s.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[：．]/g,':');   /* 全形數字、冒號換成半形 */
+function parseHM(s){
+  s=half(s);
+  if(/^\d{1,2}$/.test(s))return +s<24?+s*60:NaN;
+  const m=/^(\d{1,2})[:.]?(\d{2})$/.exec(s);
+  return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:NaN;
+}
+
+/* ================= 資料 ================= */
+let META=null;
+try{META=JSON.parse(document.getElementById('meta').textContent)}catch(e){META=null}
+/* 交易所：{code, name, tz 當地時區, city, note 要提醒的話}。
+   商品：多帶 E（它的交易所）、kinds（它有哪幾種盤：[名稱, 簡稱, 當地開盤是當天第幾分鐘, 開幾分鐘]）、kmask（行情裡實際出現過哪幾種盤）、
+   ses（每一盤；還沒有行情的商品是空的）、pv（一點多少錢）。
+   行情的格式要跟這份畫面同一版（v:4）；讀的時候有任何地方對不上，就當成格式不對，請使用者重新產檔 */
+const EXS=new Map(),MAXLIBP=4;   /* 指標庫的一個指標最多幾個參數 */
+let PRODS=[],LIB=[],FRESH=!!META&&META.v===4;
+const LBY=new Map();
+if(FRESH)try{
+  for(const e of META.exchanges){
+    const E={code:String(e.code),name:String(e.name||e.code),tz:String(e.tz||'UTC'),city:String(e.city||''),note:''};
+    try{new Intl.DateTimeFormat('en-US',{timeZone:E.tz})}catch(_){E.note=`這個瀏覽器不認得時區「${E.tz}」，時間先當成 UTC`;E.tz='UTC'}
+    EXS.set(E.code,E);
+  }
+  const whole=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+  /* 指標庫：跟著這包走的指標清單（產檔時從「指標庫.tsv」放進來）。{idx, code 代號, key 短碼, nm 名稱, cat 分類, at 畫在哪, e 公式, ps [[參數名, 預設]], info 說明, err 公式哪裡不對} */
+  LIB=(Array.isArray(META.lib)?META.lib:[]).map((x,idx)=>{
+    if(!Array.isArray(x)||typeof x[0]!=='string'||!x[0])throw new Error('指標庫的資料不對');
+    const L={idx,code:x[0],key:fnv('lib:'+x[0]),nm:String(x[1]||x[0]),cat:String(x[2]||'沒分類'),at:x[3]===0?'main':x[3]===2?'mark':'sub',e:String(x[4]||''),
+      ps:(Array.isArray(x[5])?x[5]:[]).slice(0,MAXLIBP).map(q=>[String(q&&q[0]),+(q&&q[1])]),info:String(x[6]||''),err:''};
+    if(!LBY.has(L.key))LBY.set(L.key,L);
+    return L;
+  });
+  for(const p of META.products){
+    const code=String(p.ex||'');
+    if(!EXS.has(code))EXS.set(code,{code,name:code||'沒標交易所',tz:'UTC',city:'',note:'檔案裡沒有這個交易所的設定，時間先當成 UTC'});
+    p.E=EXS.get(code);p.kmask=0;p.dec=whole(p.dec,0,6)?p.dec:0;   /* dec：這個商品的價格有幾位小數 */
+    p.pv=typeof p.pv==='number'&&p.pv>0&&p.pv<Infinity?p.pv:null;   /* pv：一點多少錢，成本公式的「每點」 */
+    p.kinds=(Array.isArray(p.kinds)?p.kinds:[]).map(k=>Array.isArray(k)?[String(k[0]),String(k[1]||''),whole(k[2],0,1439)?k[2]:null,whole(k[3],1,1440)?k[3]:null]:['盤','',null,null]);
+    p.ses=p.ses.map(([d,ty,st,n,c,x,L],i,a)=>{
+      if(!(Number.isInteger(st)&&whole(L,1,1440)&&whole(ty,0,7)))throw new Error('盤的資料不對');
+      p.kmask|=1<<ty;
+      return{d,ty,st,n,c,x,L,roll:i>0&&a[i-1][4]!==c};
+    });
+  }
+  PRODS=META.products;
+}catch(e){PRODS=[];LIB=[];LBY.clear();FRESH=false}
+const PBY=new Map(PRODS.map(p=>[p.code,p]));
+const EXLIST=[...new Set(PRODS.map(p=>p.E))];   /* 檔案裡有行情的交易所，照商品的先後 */
+async function gunzip(u8){
+  const ds=new DecompressionStream('gzip'),w=ds.writable.getWriter(),r=ds.readable.getReader(),parts=[];
+  w.write(u8).catch(()=>{});w.close().catch(()=>{});
+  let n=0;
+  for(;;){const{done,value}=await r.read();if(done)break;parts.push(value);n+=value.length}
+  const out=new Uint8Array(n);let p=0;
+  for(const c of parts){out.set(c,p);p+=c.length}
+  return out;
+}
+async function unpack(id,what){   /* 檔案裡的一塊資料 → 位元組 */
+  const node=document.getElementById(id);
+  if(!node)throw new Error('檔案裡沒有'+what);
+  const bin=atob(node.textContent.trim()),u8=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  if(META.enc==='gz'&&typeof DecompressionStream!=='function')throw new Error('這個瀏覽器不能解壓縮，請用新版的 Chrome 或 Edge 開');
+  return META.enc==='gz'?await gunzip(u8):u8;
+}
+const BASE=new Map();   /* 商品代號 → 解開的 1 分 K（要用到才解，解過就留著） */
+function loadBase(code){
+  let p=BASE.get(code);
+  if(!p){
+    p=(async()=>{
+      return buildBase(await unpack('bars-'+code,code+' 的行情'),PBY.get(code).ses,10**PBY.get(code).dec);
+    })();
+    BASE.set(code,p);
+  }
+  return p;
+}
+
+
+
+/* ================= 指標清單 ================= */
+/* at：main 畫在 K 線上、sub 自己一格。ps：參數 [名稱, 預設, 最小, 最大]。add：按「＋」時依序試的參數，挑第一組圖上還沒有的。
+   calc 回傳 {lines:[{nm,d,col}], hist:{d}, fixed:[下,上], guides:[虛線], sym:上下對稱, brk:換盤斷線, dec:小數位, txt:i=>[[字,色]]} */
+const short=(S,d)=>d[S.n-1]!==d[S.n-1];   /* 連最後一根都沒有值＝K 棒不夠多，算不出來 */
+const num=(S,d,i,dec,signed,raw)=>d[i]===d[i]?(signed?sg:fmt)(d[i],dec):!raw&&short(S,d)?'K 棒不夠多':'—';   /* raw：沒有值就是沒有值，不寫 K 棒不夠 */
+const IND={
+  ma:{nm:'SMA',zh:'簡單均線',cat:'趨勢/均線',info:'SMA：收盤價的簡單移動平均',at:'main',ps:[['幾根',20,1,5000]],add:[[20],[60],[5],[10],[120],[240]],lab:p=>'SMA'+p[0],
+    calc:(S,p)=>({lines:[{nm:'SMA'+p[0],d:sma(S.c,S.n,p[0])}]})},
+  ema:{off:1,nm:'EMA',zh:'指數均線',cat:'趨勢/均線',info:'EMA：收盤價的指數移動平均，越近的權重越大',at:'main',ps:[['幾根',20,1,5000]],add:[[20],[60],[5],[10],[120],[240]],lab:p=>'EMA'+p[0],
+    calc:(S,p)=>({lines:[{nm:'EMA'+p[0],d:ema(S.c,S.n,p[0],0)}]})},
+  rsi:{nm:'RSI',cat:'動能',info:'漲的力道占多少，0～100；50 以上偏漲',at:'sub',ps:[['幾根',14,2,1000]],add:[[14],[6],[9],[24]],lab:p=>`RSI ${p[0]}`,
+    calc:(S,p)=>({lines:[{nm:'RSI',d:rsi(S.c,S.n,p[0]),col:LINE[0]}],fixed:[0,100],guides:[30,70],dec:1})},
+  macd:{nm:'MACD',cat:'動能',info:'快慢線差＝快的指數均線 − 慢的；訊號線＝快慢線差的指數均線；柱子＝快慢線差 − 訊號線（不乘 2）',at:'sub',multi:true,
+    ps:[['快',12,1,1000],['慢',26,2,2000],['訊號',9,1,1000]],add:[[12,26,9],[5,35,5],[6,13,5],[24,52,18]],lab:p=>`MACD ${p.join('、')}`,
+    calc:(S,p)=>{const r=macd(S.c,S.n,p[0],p[1],p[2]);
+      return{lines:[{nm:'快慢線差',d:r.dif,col:LINE[1]},{nm:'訊號線',d:r.sig,col:LINE[0]}],hist:{d:r.hist},sym:true,dec:1,
+        txt:i=>[['快慢線差 '+num(S,r.dif,i,1),LINE[1]],['訊號線 '+num(S,r.sig,i,1),LINE[0]],['柱子 '+num(S,r.hist,i,1,true)]]}}},
+};
+function checkParams(k,p){
+  if(typeof k!=='string'||!Object.hasOwn(IND,k))return'沒有這個指標';
+  const D=IND[k];
+  if(!Array.isArray(p)||p.length!==D.ps.length)return'參數數目不對';
+  for(let i=0;i<p.length;i++){const[nm,,lo,hi]=D.ps[i];if(!Number.isInteger(p[i])||p[i]<lo||p[i]>hi)return`${D.nm}的「${nm}」要填 ${lo}～${hi} 的整數`}
+  if(k==='macd'&&p[0]>=p[1])return'MACD 的「快」要比「慢」小';
+  return null;
+}
+/* 圖上的一個：{id, k 哪一種指標, p 參數, h 副圖高度}；自訂指標是 {id, k:'cus', e 公式, p:[], h} */
+let uid=0;
+/* 樣子（每一個各自記）：m＝{c 顏色是 MARKC 的第幾個，−1＝照先後自動配；s 形狀是 MSHAPE 的第幾個；u 1＝畫在 K 棒上面，0＝下面；
+   z 大小 0～4，−1＝預設（中）：標記是記號的大小，線是粗細}。
+   c、s、u 只有標記用；預設是下面的圓點、顏色自動、中的大小 */
+const MSIZE=[.55,.75,1,1.5,2.2],LWID=[.75,1,1.5,2.5,3.5],SZMARK=['很小','小','中','大','很大'],SZLINE=['很細','細','中','粗','很粗'];
+const lvl=(v,d)=>v<0?d:v;
+const MARKC=['#ffd166','#7bdff2','#f497da','#b8f2a6','#ffa07a','#c3b1ff'],MSHAPE=['●','▲','▼','◆'],MSHAPEZH=['圓點','上三角','下三角','菱形'];
+const mstyle=m=>{const o=m&&typeof m==='object'?m:{};const l5=v=>Number.isInteger(v)&&v>=0&&v<=4?v:-1;
+  return{c:Number.isInteger(o.c)&&o.c>=0&&o.c<MARKC.length?o.c:-1,s:Number.isInteger(o.s)&&o.s>=0&&o.s<MSHAPE.length?o.s:0,u:o.u===1?1:0,
+    z:l5(o.z)===2?-1:l5(o.z)}};
+const mplain=m=>m.c<0&&!m.s&&!m.u&&m.z<0;
+/* a：使用者自己選的畫在哪（'main' K 線上／'sub' 副圖）；'' ＝照這個指標預設的。標記不能換 */
+function mkInst(k,p,h,f,m,a){
+  const hh=typeof h==='number'&&h===h?clamp(h,MINH,MAXH):SUBH,ms=mstyle(m),aa=a==='main'||a==='sub'?a:'';
+  if(k==='cus')return typeof f==='string'&&CUS.some(c=>c.e===f)?{id:++uid,k,p:[],e:f,h:hh,m:ms,a:aa}:null;
+  if(k==='st'){const e=STX.find(e=>fnv('st:'+e)===f);return e?{id:++uid,k,p:[],e,h:hh,m:ms,a:aa}:null}   /* 策略用到的指標：f 是公式的短碼 */
+  if(k==='lib'){const L=typeof f==='string'?LBY.get(f):null;return L&&!L.err&&!checkLib(L,p)?{id:++uid,k,p:p.slice(),f,h:hh,m:ms,a:aa}:null}
+  return checkParams(k,p)?null:{id:++uid,k,p:p.slice(),h:hh,m:ms,a:aa};
+}
+const same=(a,k,p,f)=>a.k===k&&(k==='cus'||k==='st'?a.e===f:k==='lib'?a.f===f&&a.p.join()===p.join():a.p.join()===p.join());
+const MAXCUS=100,CUSLEN=2000,CTREE=new Map();   /* CTREE：公式字串 → 拆好的樹 */
+/* 公式算出來的一條，照畫在哪包成指標的結果。標記：有值而且不是 0 的那一根，在 K 棒下面點一個點 */
+const ATS=['main','sub','mark'],ATZH={main:'K 線上',sub:'副圖',mark:'標記'};
+const fOut=(at,nm,d)=>at==='sub'?{lines:[{nm,d,col:LINE[0]}],dec:2,bare:true}:{lines:[{nm,d}]};
+/* 指標庫：公式＋參數。libText 把參數填進公式、檢查、拆好記著；合格回傳填好的字串，不合格回 ''，原因放在 libText.err */
+const EPONLY='ENTRY、ENTRYHIGH、ENTRYLOW、ENTRYBARS、EHHV( )、ELLV( )（進場價與進場以後的東西）只能寫在策略的出場條件裡（還沒進場就沒有）';
+const LIBLEN=2000,RESV=new Set([...Object.keys(IVAR),...Object.keys(IFN)]);
+function libText(L,p){
+  libText.err='';
+  const t=indFill(indNorm(L.e),L.ps.map(q=>q[0]),p);
+  if(t.length>LIBLEN){libText.err=`公式太長了（最多 ${LIBLEN} 個字）`;return''}
+  if(!CTREE.has(t))try{CTREE.set(t,indParse(t))}catch(e){libText.err=e.message;return''}
+  if(indHasEp(CTREE.get(t))){libText.err=EPONLY;return''}
+  return t;
+}
+function checkLib(L,p){
+  if(!Array.isArray(p)||p.length!==L.ps.length)return'參數數目不對';
+  for(let i=0;i<p.length;i++)if(typeof p[i]!=='number'||!(p[i]>=0&&p[i]<=1e6)||Math.round(p[i]*1e4)!==p[i]*1e4)return`${L.nm}的「${L.ps[i][0]}」要填 0～1,000,000 的數字，小數最多 4 位`;
+  return libText(L,p)?null:`${L.nm}：${libText.err}`;
+}
+for(const L of LIB){   /* 打開時每一個先用預設的數字檢查一次，不合格的在清單裡標出來、不能加 */
+  const bad=L.ps.find(q=>!/^[A-Z][A-Z0-9]{0,3}$/.test(q[0])||RESV.has(q[0]));
+  L.err=!L.e?'沒有公式':bad?`參數名稱「${bad[0]}」不能用`:checkLib(L,L.ps.map(q=>q[1]))||'';
+}
+function libDef(L){
+  const lab=p=>L.nm+(p.length?' '+p.join('、'):'');
+  return L.def||(L.def={nm:L.nm,info:(L.info?L.info+'｜':'')+L.e,at:L.at,ps:L.ps.map(q=>[q[0],q[1],0,1e6]),unit:'',lib:L,lab,note:p=>`${lab(p)}＝${libText(L,p)}`,
+    calc:(S,p)=>fOut(L.at,lab(p),indEval(CTREE.get(libText(L,p)),S))});
+}
+/* 名稱、分類是使用者自己打的字：去掉看不見的字與頭尾空白，限長度。分類用 / 分層（最多 3 層） */
+const tidy=(x,n)=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\ufeff]/g,'').replace(/\s+/g,' ').trim().slice(0,n):'';
+const catPath=x=>tidy(x,30).replace(/／/g,'/').split('/').map(t=>t.trim()).filter(Boolean).slice(0,3);
+/* 自訂指標：使用者自己寫公式。CUS＝[{e 公式（整理過的字串）, a 0 畫在 K 線上／1 副圖／2 標記, n 名稱, g 分類, def}]，沒取名字的照先後叫「自訂 1、2…」 */
+let CUS=[];
+/* 指標庫裡有沒有一模一樣的（沒有參數、公式的字一樣、畫在同一個地方）：有的話自己寫的那一個就不用留，圖上的換成指標庫的。
+   自己寫的指標「存進指標庫」、重新產檔以後，就是靠這個把瀏覽器裡的那一份收掉 */
+const libTwin=(t,a)=>LIB.find(L=>LBY.get(L.key)===L&&!L.err&&!L.ps.length&&L.at===(ATS[a]||'sub')&&libText(L,[])===t);
+function cusText(x,ep){   /* 檢查一條公式：合格回傳整理過的字串；不合格回 ''，原因放在 cusText.err。ep：可以用 ENTRY（只有策略的出場條件） */
+  cusText.err='';
+  if(typeof x!=='string'){cusText.err='不是文字';return''}
+  const t=indNorm(x);
+  if(t.length>CUSLEN){cusText.err=`太長了（最多 ${CUSLEN} 個字）`;return''}
+  try{CTREE.set(t,indParse(t))}catch(e){cusText.err=e.message;return''}
+  if(indHasEp(CTREE.get(t))){
+    if(!ep){cusText.err=EPONLY;return''}
+    const b=indEpBad(CTREE.get(t));
+    if(b){cusText.err=`ENTRY 這一類（進場價與進場以後的東西）不能放在 ${b}( ) 裡面，只能直接拿來加減乘除、比大小（例如 C>=ENTRY+50）`;return''}
+  }
+  return t;
+}
+function cusSync(){   /* 清單變了：名稱重新編號，算過的結果丟掉重算 */
+  CUS.forEach((c,i)=>{
+    const nm=c.n||'自訂 '+(i+1),at=ATS[c.a]||'sub';
+    c.def={nm,info:c.e,at,ps:[],lab:()=>nm,note:`${nm}＝${c.e}`,calc:S=>fOut(at,nm,indEval(CTREE.get(c.e),S))};
+  });
+  for(const s of SER.values())for(const k of[...s.res.keys()])if(k.startsWith('cus|'))s.res.delete(k);
+}
+const dsym=()=>S?S.sym:ST.sym;                                  /* 畫面上那份 K 棒是哪個商品的 */
+function defOf(x,sym){   /* 這一個的名稱、畫在哪、怎麼算；找不到（例如公式已經被刪掉）回 null */
+  if(x.k==='cus'){const c=CUS.find(c=>c.e===x.e);return c?c.def:null}
+  if(x.k==='st')return STI.get(x.e)||null;
+  if(x.k==='lib'){const L=LBY.get(x.f);return L?libDef(L):null}
+  return IND[x.k]||null;
+}
+/* 這一個現在畫在哪：使用者自己選過（x.a）就照選的，沒選照指標預設的；標記不能換。找不到回 '' */
+const atOf=(x,sym)=>{const D=defOf(x,sym);return!D?'':D.at==='mark'||!x.a?D.at:x.a};
+const subOf=(x,sym)=>atOf(x,sym)==='sub';
+const isSub=x=>subOf(x),isMain=x=>atOf(x)==='main',isMark=x=>atOf(x)==='mark';
+
+/* ================= 狀態（只存在這個瀏覽器；看盤設定只存代號和數字） ================= */
+/* 對話框下面那一排：選模型、effort、Ultracode。
+   只用瀏覽器開的時候只是記著（單一 HTML 不能啟動程式、也不連網）；在桌面外殼裡，選好的會跟著每一句話交給 agent。
+   AGM：[哪一家, [[代號, 名稱]…], 這一家才有的那顆鈕 [記在 AG 的哪一欄, 名稱, 鈕上的字, 說明]]；AGE：effort 由低到高。
+   Ultracode 是 Claude 才有的，Codex 那一家是 Fast */
+const AGM=[['Claude',
+  [['opus-5.6','Opus 5.6'],['fable-5.2','Fable 5.2'],['sonnet-5.6','Sonnet 5.6'],['haiku-5.5','Haiku 5.5'],['opus-5.5','Opus 5.5'],
+    ['sonnet-5.5','Sonnet 5.5']],
+  ['u','Ultracode','Ultracode','開著的時候，請 agent 用多個代理分工來做']],
+  ['Codex',
+    [['gpt-6.3-astra','GPT-6.3-Astra'],['gpt-6.2-astra','GPT-6.2-Astra'],['gpt-6.2-sol','GPT-6.2-Sol'],['gpt-6.1-terra','GPT-6.1 Terra'],
+      ['gpt-6.1-sol','GPT-6.1-Sol'],['gpt-6-luna','GPT-6-Luna']],
+    ['f','Fast','\u26A1\uFE0E Fast','開著的時候，請 agent 用比較快的模式回答']]];
+const AGE=['低','中','高','超高','最高'],AGBY=new Map(AGM.flatMap(([g,ms],gi)=>ms.map(([id,nm])=>[id,{id,nm,g,gi}]))),AGDEF={m:AGM[0][1][0][0],e:2,u:false,f:false};
+let AG={...AGDEF},AGTAB=0;
+const DEFWIN={TAIFEX:[525,825]};   /* 第一次打開預設的時段（交易所當地的第幾分鐘）：臺灣期交所 08:45～13:45；沒列的交易所不預設。K 棒預設 5 分（defState） */
+/* 第一次打開是純 K 線圖：不放指標，策略也先不打勾（stratSeen()） */
+const defState=()=>{const p=PRODS.find(p=>p.ses.length)||PRODS[0],w=DEFWIN[p.ex];
+  return{sym:p.code,tf:5,win:w?[...w]:null,rng:null,tz:'ex',wz:'ex',cost:{fee:'',tax:'',td:true},bw:9,volH:VOLH,sx:[],so:[],sh:[],sk:[],
+    sa:'',tw:null,lw:null,sp:false,sq:true,sn:true,ag:{...AGDEF},inds:[]}};
+const TWMIN=220,LWMIN=280,CHMIN=316;   /* 對話欄最窄、左欄最窄、不管怎麼拖都留給圖的寬度 */
+function loadState(){
+  let st=defState();
+  try{
+    const o=JSON.parse(localStorage.getItem(KEY)??localStorage.getItem(OLDKEY));
+    if(o&&typeof o==='object'){
+      if(typeof o.sym==='string'&&PBY.has(o.sym))st.sym=o.sym;
+      if(okTf(o.tf))st.tf=o.tf;
+      if('win' in o)st.win=okWin(o.win)?[o.win[0],o.win[1]]:null;   /* 存過就照存的：清掉時段（null）也算，不再套預設 */
+      if(okRng(o.rng))st.rng=[o.rng[0],o.rng[1]];
+      if(okTz(o.tz))st.tz=o.tz;
+      st.wz=okTz(o.wz)?o.wz:st.tz;   /* 沒存時段的時區：當成跟畫面的時區一樣 */
+      const c=o.cost;
+      if(c&&typeof c==='object'){   /* 手續費、稅：讀回來重新檢查，不合格的當沒填 */
+        for(const k of['fee','tax']){const t=typeof c[k]==='string'&&c[k]?costOk(c[k]):'';if(t)st.cost[k]=t}
+        if(!('fee' in c)&&!('tax' in c)){   /* 舊版只有一格「成本」：當時用的那一個搬到手續費 */
+          const old=Number.isInteger(c.u)&&c.u>=0&&Array.isArray(c.l)&&typeof c.l[c.u]==='string'?costOk(c.l[c.u]):typeof c.f==='number'&&c.f>=0&&c.f<=1000?costOk(String(c.f)):'';
+          if(old)st.cost.fee=old;
+        }
+        st.cost.td=typeof c.td==='boolean'?c.td:!st.cost.fee&&!st.cost.tax;   /* 沒記用不用預設的（之前存的）：兩格都沒填過才用預設；填過的照原本的算，總成本才不會變 */
+      }
+      if(typeof o.bw==='number'&&o.bw>=1&&o.bw<=60)st.bw=o.bw;
+      if(typeof o.volH==='number'&&o.volH===o.volH)st.volH=clamp(o.volH,MINH,MAXH);
+      {const ok=x=>typeof x==='string'&&/^[a-z0-9]{1,8}$/.test(x);   /* 使用者從圖上移除的策略（只有短碼；舊版只記一個）、現在看的是哪一個策略 */
+       if(ok(o.so))st.so=[o.so];else if(Array.isArray(o.so))st.so=[...new Set(o.so.filter(ok))].slice(-MAXSTRAT);
+       if(Array.isArray(o.sh))st.sh=[...new Set(o.sh.filter(ok))].slice(-MAXSTRAT);
+       st.sk=Array.isArray(o.sk)?[...new Set(o.sk.filter(ok))].slice(-MAXSTRAT):null;   /* 看過的策略；null＝舊版存的設定，沒有這一欄（開始那一段會處理） */   /* 留在左邊、但取消打勾（圖上先不畫進出）的策略 */
+       if(ok(o.sa))st.sa=o.sa}
+      if(o.sq===0)st.sq=false;if(o.sn===0)st.sn=false;   /* 圖上箭頭旁邊的口數、編號：關掉的才記 */
+      /* 對話框選的模型、effort、Ultracode（Claude）、Fast（Codex）：跟預設不一樣才記 */
+      if(Array.isArray(o.ag)){const[m,e,u]=o.ag;if(AGBY.has(m))st.ag.m=m;if(Number.isInteger(e)&&e>=0&&e<AGE.length)st.ag.e=e;st.ag.u=u===1;
+        st.ag.f=o.ag[3]===1}
+      if(typeof o.tw==='number'&&o.tw>=TWMIN&&o.tw<=4000)st.tw=Math.round(o.tw);
+      if(typeof o.lw==='number'&&o.lw>=LWMIN&&o.lw<=4000)st.lw=Math.round(o.lw);   /* 左欄拖出來的寬度 */
+      if(o.sp===1)st.sp=true;   /* 送對話時附上回測的條件與績效：開了才記，預設不附 */   /* 對話欄拖出來的寬度 */
+      if(Array.isArray(o.sx))st.sx=[...new Set(o.sx.filter(x=>typeof x==='string'&&/^[a-z0-9]{1,8}$/.test(x)))].slice(-60);   /* 自動放過一次的策略指標（只有短碼） */
+      CUS=[];
+      const moved=new Map();
+      if(Array.isArray(o.cus))for(const c of o.cus){   /* 自訂指標：公式一條一條重新檢查，不合格的丟掉 */
+        const t=c&&typeof c==='object'?cusText(c.e):'',a=c&&c.a===0?0:c&&c.a===2?2:1,tw=t?libTwin(t,a):null;
+        if(tw){moved.set(t,tw.key);continue}   /* 指標庫裡已經有一模一樣的：不留，圖上的換成指標庫那一個 */
+        if(t&&CUS.length<MAXCUS&&!CUS.some(y=>y.e===t)){const n=tidy(c.n,20);CUS.push({e:t,a:c.a===0?0:c.a===2?2:1,n:n&&!CUS.some(y=>y.n===n)?n:'',g:catPath(c.g).join('/')})}
+      }
+      cusSync();
+      if(Array.isArray(o.inds)){
+        const list=[];
+        for(const x of o.inds){
+          const mv=x&&typeof x==='object'&&x.k==='cus'&&typeof x.e==='string'?moved.get(cusText(x.e)):null;
+          const inst=mv?mkInst('lib',[],x.h,mv,x.m,x.a):x&&typeof x==='object'?mkInst(x.k,x.p,x.h,x.k==='cus'?x.e:x.f,x.m,x.a):null;
+          if(inst&&x.hd===1)inst.hd=1;   /* 藏起來的：留在清單裡，不畫 */
+          if(inst&&list.length<MAXIND&&!list.some(y=>same(y,inst.k,inst.p,inst.k==='cus'||inst.k==='st'?inst.e:inst.f))&&
+            (!subOf(inst,st.sym)||list.filter(y=>subOf(y,st.sym)).length<MAXSUB))list.push(inst);
+        }
+        st.inds=list;
+      }
+    }
+  }catch(e){st=defState();CUS=[];cusSync()}   /* 存的東西壞掉就當沒存過 */
+  return st;
+}
+let saveT=0;
+function save(){
+  try{localStorage.setItem(KEY,
+    JSON.stringify({v:3,sym:ST.sym,tf:ST.tf,win:ST.win,rng:ST.rng,tz:ST.tz,wz:ST.wz,cost:ST.cost,bw:Math.round(bw*100)/100,
+      volH:Math.round(ST.volH),sx:ST.sx,...(ST.so.length?{so:ST.so}:{}),...(ST.sh.length?{sh:ST.sh}:{}),sk:ST.sk,...(ST.sa?{sa:ST.sa}:{}),
+      ...(ST.tw?{tw:ST.tw}:{}),...(ST.lw?{lw:ST.lw}:{}),...(ST.sp?{sp:1}:{}),...(ST.sq?{}:{sq:0}),...(ST.sn?{}:{sn:0}),
+      ...(AG.m!==AGDEF.m||AG.e!==AGDEF.e||AG.u||AG.f?{ag:[AG.m,AG.e,AG.u?1:0,AG.f?1:0]}:{}),cus:CUS.map(c=>({e:c.e,a:c.a,n:c.n,g:c.g})),
+    inds:ST.inds.map(x=>({...(x.k==='st'?{k:x.k,f:fnv('st:'+x.e)}:x.k==='cus'?{k:x.k,e:x.e}:x.k==='lib'?{k:x.k,f:x.f,p:x.p}:{k:x.k,p:x.p}),
+      h:Math.round(x.h),...(mplain(x.m)?{}:{m:{c:x.m.c,s:x.m.s,u:x.m.u,...(x.m.z<0?{}:{z:x.m.z})}}),...(x.a?{a:x.a}:{}),
+      ...(x.hd?{hd:1}:{})}))}))}catch(e){}
+}
+const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(save,400)};
+
+/* ================= 目前在看的東西 ================= */
+let ST=null,SES=[],S=null,curSym=null,gen=0;
+let right=0,bw=9;            /* right：最右邊那一格是第幾根（可以有小數、可以超過最後一根）；bw：一根幾像素 */
+let hi=null,my=null;         /* 十字線在第幾根、滑鼠的 y */
+let panes=[],drag=null,TL=null,headKey=null;
+let BT=null;                 /* 最近一次回測：{S 跑的是哪一份 K 棒, G 條件（L 做多進場、XL 多單出場、S 做空進場、XS 空單出場，沒做的那一邊是空的）, dir（1 只做多、−1 只做空、0 多空都做）, T 每一筆, R 績效, zero 成本沒填, desc}。只留在開著的頁面 */
+let anc=null,ancRight=null;  /* 換週期、換商品、換時段時要停在的時間；使用者自己動過畫面才重記 */
+const SER=new Map();         /* 這個商品各週期、各時段併好的 K 棒（算好的指標掛在各自的 K 棒上） */
+const box=$('#chart'),cv=$('#cv'),g=cv.getContext('2d'),ov=$('#ov'),go=ov.getContext('2d');
+let W=0,H=0,PW=0,DPR=1;
+function msg(t){const m=$('#msg');m.hidden=!t;m.textContent=t||''}
+/* 看得到的是第 a 根到第 z−1 根（左右兩邊只露出一部分的也算） */
+const vis=()=>{const z=clamp(Math.ceil(right)+1,0,S.n),a=clamp(Math.ceil(right-PW/bw),0,z);return[a,z]};
+const X=i=>PW-(right-i)*bw-bw/2;
+const idxAt=x=>Math.round(right-(PW-bw/2-x)/bw);
+const lastFull=z=>clamp(Math.min(z-1,Math.floor(right)),0,S.n-1);   /* 畫面上最右邊、整根都看得到的那一根 */
+const isUp=i=>{const o=S.o[i],c=S.c[i];return c>o||(c===o&&(i===0||c>=S.c[i-1]))};
+function result(inst){   /* 指標算一次就記在這份 K 棒上 */
+  const key=inst.k==='cus'?'cus|'+inst.e:inst.k==='st'?'st|'+inst.e:inst.k==='lib'?'lib|'+inst.f+'|'+inst.p.join():inst.k+'|'+inst.p.join();
+  let r=S.res.get(key);
+  if(!r){r=defOf(inst,S.sym).calc(S,inst.p);S.res.set(key,r)}
+  return r;
+}
+const pdec=()=>S?PBY.get(S.sym).dec:0,fmtP=x=>fmt(x,pdec());   /* 畫面上這個商品的價格寫到小數第幾位 */
+/* 畫在 K 線上的。原本就是 K 線上的：一條線，跟著價格的刻度。原本是副圖的被搬上來（own）：跟著畫面的上下界變形——畫面上這一段它最低的值對到 K 棒的最低、最高的值對到 K 棒的最高（虛線），不是價格的位置 */
+function ownRange(R,a,z){   /* 這個指標在畫面這一段的最小、最大（有柱子的把 0 也算進去）；完全沒有值回 null */
+  let lo=Infinity,up=-Infinity;
+  for(const d of[...(R.hist?[R.hist.d]:[]),...R.lines.map(L=>L.d)])for(let i=a;i<z;i++){const v=d[i];if(v===v){if(v<lo)lo=v;if(v>up)up=v}}
+  if(lo===Infinity)return null;
+  if(R.hist){lo=Math.min(lo,0);up=Math.max(up,0)}
+  return[lo,up];
+}
+function overlays(){
+  const out=[];let k=0;
+  for(const x of ST.inds){
+    if(!isMain(x))continue;
+    const D=defOf(x),col=D.at==='sub'&&D.multi?null:LINE[k++%LINE.length];   /* 顏色照先後配，藏起來的也占一個，藏、放回來別條線才不會換顏色 */
+    if(x.hd)continue;
+    const R=result(x);
+    if(D.at==='main')out.push({...R.lines[0],col,lw:LWID[lvl(x.m.z,2)]});
+    else out.push({own:true,R,lab:D.lab(x.p),col,lw:LWID[lvl(x.m.z,2)]});
+  }
+  return out;
+}
+function ovParts(i){   /* 畫在 K 線上的每一個在第 i 根的字：[名稱（只有一個數的不用，寫 null）, [[字, 顏色]…]] */
+  return overlays().map(L=>{
+    if(!L.own)return[null,[[L.nm+' '+num(S,L.d,i,L.dec==null?pdec()+1:L.dec,false,L.raw),L.col]]];
+    const R=L.R,dec=R.dec||0;
+    if(!R.txt&&R.lines.length===1)return[null,[[L.lab+' '+num(S,R.lines[0].d,i,dec,false,R.lines[0].raw),L.col]]];
+    return[L.lab,R.txt?R.txt(i):R.lines.map(l=>[l.nm+' '+num(S,l.d,i,dec,false,l.raw),l.col])];
+  });
+}
+function subRes(inst){   /* 副圖那一格要用的結果。原本畫在 K 線上的被搬到副圖：那一條線自己一格 */
+  const R=result(inst);
+  if(defOf(inst,S.sym).at!=='main')return R;
+  return R.sub||(R.sub={lines:[{...R.lines[0],col:LINE[0]}],dec:R.lines[0].dec??pdec()+1,bare:true});
+}
+const isOn=v=>v===v&&v!==0;   /* 標記：預設一個一種顏色的圓點，由上往下排在 K 棒下面；顏色、形狀、上面或下面可以一個一個改（x.m） */
+const markCol=(x,i)=>MARKC[x.m.c>=0?x.m.c:i%MARKC.length];
+const marksOn=()=>ST.inds.filter(isMark).map((x,i)=>x.hd?null:{...result(x).lines[0],col:markCol(x,i),sh:x.m.s,up:x.m.u,z:MSIZE[lvl(x.m.z,2)]}).filter(Boolean);
+const markTxt=(L,i)=>[(isOn(L.d[i])?MSHAPE[L.sh]+' ':'○ ')+L.nm,isOn(L.d[i])?L.col:C.t2];   /* 十字線那一根成不成立 */
+/* 時區有兩個，各管各的：
+   畫面的時區（ST.tz）只管圖上的字怎麼寫，換它 K 棒不會變；
+   時段的時區（ST.wz）是填時段那時候選的「時間」，哪些 1 分 K 留下來照它算。 */
+const zoneFor=(sym,tz)=>tz==='utc'?'UTC':tz==='pc'?'PC':PBY.get(sym).E.tz;            /* 這個商品、這個「時間」選項，是哪個時區 */
+function dispZone(){return zoneFor(S?S.sym:ST.sym,ST.tz)}                             /* 圖上的字用哪個時區：跟著畫面上那份 K 棒的商品，新商品還沒解好時不會標錯 */
+const winZone=()=>zoneFor(ST.sym,ST.wz);                                              /* 時段那兩格是照哪個時區填的 */
+const serKey=()=>ST.tf+'|'+(ST.win?ST.win.join('-')+'|'+winZone():'')+(ST.rng?'|d'+ST.rng.join('~'):'');   /* 有填時段時，留哪些 K 棒跟時段的時區有關；有填日期就再帶上日期 */
+const emptyMsg=()=>ST.rng&&ST.win?'這段日期、這個時段沒有 K 棒':ST.rng?'這段日期沒有 K 棒':'這個時段沒有 K 棒';
+
+/* 換商品、換週期、換時段。keep＝停在原來看的時間（記的是畫面右緣那一根的結束時間） */
+async function show(keep){
+  const mine=++gen;
+  if(!keep)anc=null;
+  else if(S&&S.n&&!(anc&&right===ancRight)){
+    const ref=clamp(Math.floor(right),0,S.n-1);
+    anc={te:S.te[ref],k:right-ref,end:right>=S.n-1,gap:right-(S.n-1)};
+  }
+  syncBar();
+  if(!PBY.get(ST.sym).ses.length){   /* 還沒有行情的商品：沒有圖，左邊照樣寫交易時間。原本看到哪裡（anc）留著，換回有行情的商品時回到那裡 */
+    S=null;SES=[];SER.clear();curSym=null;hi=null;my=null;
+    draw();syncRange();showCost(null);renderRep();msg(`${PBY.get(ST.sym).name}還沒有行情，所以沒有圖。交易時間寫在左邊。`);
+    return;
+  }
+  let B;
+  try{B=await loadBase(ST.sym)}
+  catch(e){if(mine===gen){S=null;draw();syncRange();msg('讀不出行情：'+(e&&e.message||e))}return}
+  if(mine!==gen)return;
+  if(curSym!==ST.sym){SER.clear();curSym=ST.sym}
+  SES=PBY.get(ST.sym).ses;
+  const key=serKey();
+  S=SER.get(key);
+  if(!S){
+    const wzn=winZone();
+    /* S.B：這份 K 棒是從哪一份 1 分 K 併的（回測算每日損益要用） */
+    S=aggregate(B,SES,ST.tf,ST.win,ST.win?SES.map(se=>zoff(wzn,se.st)):null,ST.rng?[ST.rng[0]||0,ST.rng[1]||99999999]:null);S.sym=ST.sym;
+    S.zone=zoneFor(ST.sym,'ex');S.res=new Map();S.B=B;
+    if(SER.size>=8)SER.delete(SER.keys().next().value);   /* 只留最近用過的幾份 */
+    SER.set(key,S);
+  }
+  if(anc&&!anc.end){
+    let lo=0,up=S.n-1,r=0;
+    while(lo<=up){const m=(lo+up)>>1;if(S.t[m]<anc.te){r=m;lo=m+1}else up=m-1}
+    right=r+anc.k;
+  }else right=S.n-1+(anc?anc.gap:3);
+  hi=null;my=null;msg(S.n?'':emptyMsg());
+  layout();draw();ancRight=right;syncRange();renderRep();markStrat();
+}
+
+/* ================= 版面：主圖、成交量、各副圖由上往下排 ================= */
+const availH=()=>H-TAX-SB;
+const minMain=()=>Math.max(120,availH()*.3);   /* 主圖至少留三成 */
+function layout(){
+  if(!ST)return;
+  const subs=ST.inds.filter(x=>isSub(x)&&!x.hd),avail=availH();   /* 藏起來的副圖不占位置 */
+  let vh=ST.volH,hs=subs.map(x=>x.h),tot=vh+hs.reduce((a,b)=>a+b,0);
+  const room=Math.max(0,avail-minMain());
+  if(tot>room){const k=room/tot;vh*=k;hs=hs.map(h=>h*k);tot=room}   /* 放不下就一起縮，設定值不動 */
+  let y=avail-tot;
+  panes=[{kind:'main',top:0,h:y},{kind:'vol',top:y,h:vh}];
+  y+=vh;
+  subs.forEach((x,i)=>{panes.push({kind:'sub',inst:x,top:y,h:hs[i]});y+=hs[i]});
+  const wrap=$('#heads');wrap.replaceChildren();
+  const sp=panes.filter(p=>p.kind==='sub');
+  for(const p of panes){
+    const d=el('div','ph');d.style.top=(p.top+2)+'px';
+    p.elNm=el('span','nm');p.elV=el('span','vals');d.append(p.elNm);
+    if(p.kind==='sub'){   /* 按鈕放在名稱後面，數值變長變短時按鈕不會跑 */
+      const t=el('span','tools'),i=sp.indexOf(p);
+      const mk=(a,txt,tip,off)=>{const b=el('button',null,txt);b.dataset.a=a;b.dataset.id=p.inst.id;b.title=tip;b.setAttribute('aria-label',tip);b.disabled=!!off;t.append(b)};
+      mk('up','↑','往上移',i===0);mk('dn','↓','往下移',i===sp.length-1);mk('rm','×','移除');
+      d.append(t);
+    }
+    d.append(p.elV);wrap.append(d);
+  }
+  headKey=null;
+}
+function resize(){
+  DPR=window.devicePixelRatio||1;W=box.clientWidth;H=box.clientHeight;PW=Math.max(50,W-AX);
+  for(const c of[cv,ov]){c.width=Math.round(W*DPR);c.height=Math.round(H*DPR)}
+  if(S){layout();draw()}
+}
+function watchDPR(){   /* 視窗拖到縮放比例不同的螢幕時，畫布要重設才不會糊 */
+  matchMedia(`(resolution:${window.devicePixelRatio||1}dppx)`).addEventListener('change',()=>{resize();watchDPR()},{once:true});
+}
+
+/* ================= 畫圖 ================= */
+function ticks(lo,up,n){
+  const s=(up-lo)/Math.max(1,n)||1,p=10**Math.floor(Math.log10(s)),k=[1,2,5,10].find(x=>x*p>=s)*p,r=[];
+  for(let x=Math.ceil(lo/k)*k;x<=up+1e-9;x+=k)r.push(+x.toFixed(6));
+  return r;
+}
+function scale(p,lo,up,f){   /* 這一格的數值 ↔ 畫面 y */
+  if(!(up>lo))up=lo+1;
+  const t=p.top+Math.min(20,p.h*.4),b=p.top+p.h-Math.min(5,p.h*.1),span=up-lo;
+  p.y=v=>t+(up-v)/span*(b-t);p.val=y=>up-(y-t)/(b-t)*span;p.fmt=f;
+}
+const hline=(c,x0,x1,y)=>{const yy=Math.round(y)+.5;c.beginPath();c.moveTo(x0,yy);c.lineTo(x1,yy);c.stroke()};
+const vline=(c,x,y0,y1)=>{const xx=Math.round(x)+.5;c.beginPath();c.moveTo(xx,y0);c.lineTo(xx,y1);c.stroke()};
+function axis(p,vals){
+  g.font=FONT;g.textBaseline='middle';g.textAlign='left';
+  for(const v of vals){
+    const y=p.y(v);
+    if(y<p.top+9||y>p.top+p.h-3)continue;
+    g.strokeStyle=C.grid;hline(g,0,PW,y);g.fillStyle=C.t2;g.fillText(p.fmt(v),PW+6,y);
+  }
+}
+/* K 棒、柱子、線只畫在圖區裡，不蓋到右邊的數字 */
+function plot(p,fn){g.save();g.beginPath();g.rect(0,p.top,PW,p.h);g.clip();fn();g.restore()}
+const barW=()=>{if(bw<3)return 1;let w=Math.min(25,Math.floor(bw*.7));if(w%2===0)w--;return Math.max(1,w)};
+function path(p,d,a,z,col,brk,lw){
+  g.strokeStyle=col;g.lineWidth=lw||1.5;g.lineJoin='round';g.beginPath();
+  let on=false;
+  for(let i=Math.max(0,a-1),e=Math.min(S.n,z+1);i<e;i++){
+    const v=d[i];
+    if(v!==v){on=false;continue}
+    if(brk&&S.first[i])on=false;
+    const x=X(i),y=p.y(v);
+    if(on)g.lineTo(x,y);else g.moveTo(x,y);
+    on=true;
+  }
+  g.stroke();g.lineWidth=1;
+}
+function bars(p,d,a,z,colorByBar){   /* 從 0 往上或往下的柱子 */
+  const w=barW(),y0=p.y(0);
+  for(const up of[true,false]){
+    g.fillStyle=up?C.up:C.dn;
+    for(let i=a;i<z;i++){
+      const v=d[i];
+      if(v!==v||(colorByBar?isUp(i):v>=0)!==up)continue;
+      const y=p.y(v),x=Math.round(X(i))-(w-1)/2;
+      g.fillRect(x,Math.min(y,y0),w,Math.max(1,Math.abs(y-y0)));
+    }
+  }
+}
+const MARKGAP=9;   /* 一種標記占幾像素高 */
+function markPath(x,y,r,sh){   /* 形狀照 MSHAPE 的順序：圓點、上三角、下三角、菱形（三角和菱形畫大一點，看起來才跟圓點差不多大） */
+  const q=r*1.3;
+  if(sh===1){g.moveTo(x,y-q);g.lineTo(x+q,y+q*.8);g.lineTo(x-q,y+q*.8);g.closePath()}
+  else if(sh===2){g.moveTo(x,y+q);g.lineTo(x+q,y-q*.8);g.lineTo(x-q,y-q*.8);g.closePath()}
+  else if(sh===3){g.moveTo(x,y-q);g.lineTo(x+q,y);g.lineTo(x,y+q);g.lineTo(x-q,y);g.closePath()}
+  else{g.moveTo(x+r,y);g.arc(x,y,r,0,6.2832)}
+}
+function drawMain(p,a,z){
+  let lo=Infinity,up=-Infinity;
+  for(let i=a;i<z;i++){if(S.l[i]<lo)lo=S.l[i];if(S.h[i]>up)up=S.h[i]}
+  /* 記號調大了，一層就留寬一點 */
+  const pad=(up-lo)*.05||1,MK=marksOn(),nUp=MK.filter(L=>L.up).length,rOf=L=>clamp(bw*.3,1.5,3.5)*L.z,
+    GAP=Math.max(MARKGAP,...MK.map(L=>rOf(L)*2.6+2)),room=k=>(up-lo||1)*Math.min(.3,k*GAP/Math.max(60,p.h));
+  const padLo=pad+room(MK.length-nUp),padUp=pad+room(nUp);   /* 有標記：那一邊多留一點位置 */
+  scale(p,lo-padLo,up+padUp,fmtP);
+  axis(p,ticks(lo-padLo,up+padUp,Math.max(2,Math.floor(p.h/55))));
+  plot(p,()=>{
+    const w=barW();
+    for(const up2 of[true,false]){
+      g.strokeStyle=g.fillStyle=up2?C.up:C.dn;g.beginPath();
+      for(let i=a;i<z;i++){if(isUp(i)!==up2)continue;const x=Math.round(X(i))+.5;g.moveTo(x,p.y(S.h[i]));g.lineTo(x,p.y(S.l[i]))}
+      g.stroke();
+      if(w>1)for(let i=a;i<z;i++){
+        if(isUp(i)!==up2)continue;
+        const y1=p.y(Math.max(S.o[i],S.c[i])),y2=p.y(Math.min(S.o[i],S.c[i]));
+        g.fillRect(Math.round(X(i))-(w-1)/2,y1,w,Math.max(1,y2-y1));
+      }
+    }
+    /* K 線圖上的指標線一律畫虛線，實線留給策略的進出線（「在 K 線圖上的指標線要用虛線，策略進出線才是實線」）。
+       照價格畫的用長虛線；原本是副圖、跟著畫面上下界變形的用點線，兩種才分得開 */
+    for(const L of overlays()){
+      if(!L.own){g.setLineDash(INDDASH);path(p,L.d,a,z,L.col,false,L.lw);g.setLineDash([]);continue}
+      const R=L.R,rg=ownRange(R,a,z);   /* 原本是副圖的：跟著畫面的上下界變形 */
+      if(!rg)continue;
+      const span=rg[1]-rg[0],q={y:span>0?v=>p.y(lo+(v-rg[0])/span*(up-lo)):()=>p.y((lo+up)/2)};   /* 最低的值對到畫面上 K 棒的最低，最高對到最高；整段持平就畫在中間 */
+      if(R.hist){g.globalAlpha=.35;bars(q,R.hist.d,a,z,false);g.globalAlpha=1}
+      g.setLineDash(OWNDASH);for(const l of R.lines)path(q,l.d,a,z,L.col||l.col||C.t1,R.brk,L.lw);g.setLineDash([]);
+    }
+    let kLo=0,kUp=0;
+    for(const L of MK){   /* 標記：條件成立的那一根，在 K 棒下面（或上面）畫一個記號；同一邊有好幾種就一層一層往外排 */
+      const r=rOf(L),k=L.up?kUp++:kLo++,off=6+(GAP-MARKGAP)/2+k*GAP;g.fillStyle=L.col;g.beginPath();
+      for(let i=a;i<z;i++)if(isOn(L.d[i]))markPath(X(i),L.up?p.y(S.h[i])-off:p.y(S.l[i])+off,r,L.sh);
+      g.fill();
+    }
+    for(const r of BTM.values())if(r.S===S&&r!==BT)drawTrades(p,a,z,r,false);   /* 圖上其他的策略：只畫箭頭與細線 */
+    if(BT&&BT.S===S)drawTrades(p,a,z,BT,true);
+  });
+}
+/* 策略（回測）的進出：箭頭。買進（多單進場、空單出場）是紅色，在 K 棒下面往上指；賣出（多單出場、空單進場）是綠色，在 K 棒上面往下指。
+   進場到出場中間一條實心的粗線（賺的紅、賠的綠）——實心、加粗是為了不跟指標的線混在一起（指標的線比較細，副圖指標畫在 K 線上時是虛線）。
+   同一根出場又反手進場的：進場的箭頭排在出場的外面一層 */
+const BTC={buy:C.up,sell:C.dn},BTLW=3,BTSEL='#fbb315';   /* BTSEL：從報告點過來的那一筆用的顏色 */
+function tradeFrom(i,R=BT){   /* 出場不早於第 i 根的第一筆是第幾筆 */
+  const T=R.T;let lo=0,up=T.length;
+  while(lo<up){const m=(lo+up)>>1;if(T[m].xi<i)lo=m+1;else up=m}
+  return lo;
+}
+/* 第 i 根在哪一筆裡。同一根出場又反手進場的（前一筆一開盤就出場了）：算新進場的那一筆，跟圖上箭頭的編號、報告裡點的編號才會一致 */
+function tradeAt(i){
+  const T=BT.T,k=tradeFrom(i),t=T[k];
+  if(!t||t.ei>i)return -1;
+  return t.xi===i&&t.why==='sig'&&T[k+1]&&T[k+1].ei<=i?k+1:k;   /* 分批出場的：這一根開盤出掉一批、還抱著的那一筆也是下一筆 */
+}
+function drawTrades(p,a,z,R,main){   /* R：哪一個結果；main：是不是現在看的那一個（才寫編號、口數，線才畫粗）。箭頭的顏色是那個策略的顏色（第一個是白的） */
+  const T=R.T,col=R.col||'#fff',s=clamp(bw*.55,4,9)*1.5;   /* 箭頭的大小（先說放大 3 倍，看了太大，再 ×0.5） */
+  const hh=s*1.3,sw=s*.4,len=hh+s*1.3;   /* 箭頭：尖端在 (x, y)，往 K 棒外面長出去 */
+  /* 交易編號寫在箭頭的柄旁邊，每一筆都寫（跟報告「每筆交易」的編號同一個）；從報告點編號跳回來的那一筆（BT.sel）黃框、粗體黃字；進場的箭頭在編號後面寫口數。
+     同一根又出場又進場（反手）的：只寫進場那一筆的編號，出場的箭頭照畫、不寫編號——nolab */
+  const arrow=(x,y,up,k,nolab,lots,grp)=>{   /* 箭頭一律白色：往上＝買、往下＝賣；lots：口數，寫在編號後面；grp：進場的箭頭——同一次進場的哪一筆被點到都標亮 */
+    const d=up?1:-1,sel=main&&(R.sel===k||(!!grp&&R.sel!=null&&!!T[R.sel]&&T[R.sel].ei===T[k].ei));
+    g.fillStyle=col;g.strokeStyle=sel?BTSEL:'#111';g.lineWidth=sel?2:1;g.beginPath();
+    g.moveTo(x,y);g.lineTo(x-s,y+d*hh);g.lineTo(x-sw,y+d*hh);g.lineTo(x-sw,y+d*len);g.lineTo(x+sw,y+d*len);g.lineTo(x+sw,y+d*hh);g.lineTo(x+s,y+d*hh);g.closePath();g.fill();g.stroke();g.lineWidth=1;
+    if(nolab||!main)return;
+    g.font=(sel?'bold ':'')+FONT;g.textAlign='left';g.textBaseline='middle';
+    const ty=y+d*(hh+(len-hh)/2+1),tx=x+sw+4,lab=[ST.sn?String(k+1):'',lots&&ST.sq?lots+'口':''].filter(Boolean).join('・');   /* 編號、口數各自可以關掉（上排的「編號」「口數」） */
+    if(!lab)return;
+    g.strokeStyle='#111';g.lineWidth=3;g.lineJoin='round';g.strokeText(lab,tx,ty);g.lineWidth=1;
+    g.fillStyle=sel?BTSEL:col;g.fillText(lab,tx,ty);g.font=FONT;
+  };
+  for(let k=tradeFrom(a,R);k<T.length&&T[k].ei<z;k++){
+    const t=T[k],x0=X(t.ei),x1=X(t.xi),buyIn=t.dir>0,out=k&&T[k-1].xi===t.ei&&T[k-1].why==='sig'?len+3:0,first=!k||T[k-1].ei!==t.ei;   /* first：這一次進場的第一筆（分批出場時，進場的箭頭只畫一次，寫第一筆的編號與進場的總口數） */
+    g.strokeStyle=t.net>0?C.up:C.dn;g.lineWidth=main?BTLW+(R.sel===k?2:0):1.5;g.beginPath();g.moveTo(x0,p.y(t.ep));g.lineTo(x1,p.y(t.xp));g.stroke();g.lineWidth=1;
+    if(first)arrow(x0,buyIn?p.y(S.l[t.ei])+4+out:p.y(S.h[t.ei])-4-out,buyIn,k,false,t.qe||t.q,true);     /* 進場：做多是買、做空是賣 */
+    arrow(x1,buyIn?p.y(S.h[t.xi])-4:p.y(S.l[t.xi])+4,!buyIn,k,t.why==='sig'&&!!T[k+1]&&T[k+1].ei===t.xi,t.qe>t.q?t.q:0);   /* 出場：多單是賣、空單是買；只出掉一部分的寫出了幾口 */
+  }
+}
+function drawVol(p,a,z){
+  let mx=0;
+  for(let i=a;i<z;i++)if(S.v[i]>mx)mx=S.v[i];
+  scale(p,0,mx||1,v=>fmt(v));
+  axis(p,ticks(0,mx||1,2).filter(v=>v>0));
+  plot(p,()=>{g.globalAlpha=.8;bars(p,S.v,a,z,true);g.globalAlpha=1});
+}
+const lack=R=>`K 棒只有 ${fmt(S.n)} 根，不夠算這個指標`;
+function subRange(R,a,z){   /* 一個指標在畫面這一段要用的上下限：[下, 上, 這一段完全沒有值, 每一條的值] */
+  const all=[...(R.hist?[R.hist.d]:[]),...R.lines.map(L=>L.d)];
+  let lo=Infinity,up=-Infinity;
+  for(const d of all)for(let i=a;i<z;i++){const v=d[i];if(v===v){if(v<lo)lo=v;if(v>up)up=v}}
+  const none=lo===Infinity;   /* 這一段完全沒有值 */
+  if(R.fixed)[lo,up]=R.fixed;
+  else if(none){lo=0;up=1}
+  else{
+    if(R.hist||R.zero){lo=Math.min(lo,0);up=Math.max(up,0)}
+    if(R.sym){const m=Math.max(-lo,up)||1;lo=-m;up=m}
+    const pad=(up-lo)*.08||1;lo-=pad;up+=pad;
+  }
+  return[lo,up,none,all];
+}
+function drawSub(p,a,z){
+  const R=subRes(p.inst),[lo,up,none,all]=subRange(R,a,z);
+  const dec=R.dec||0;
+  scale(p,lo,up,v=>fmt(v,Math.abs(up-lo)<20?Math.min(dec,1):0));
+  if(none&&!R.fixed){
+    if(all.every(d=>short(S,d))){g.font=FONT;g.textBaseline='middle';g.textAlign='left';g.fillStyle=C.t2;g.fillText(lack(R),8,p.top+p.h/2+8)}
+    return;
+  }
+  axis(p,R.guides||ticks(lo,up,Math.max(2,Math.floor(p.h/40))));
+  plot(p,()=>{
+    if(R.guides){g.strokeStyle='#5c5c5c';g.setLineDash([4,4]);for(const v of R.guides)hline(g,0,PW,p.y(v));g.setLineDash([])}
+    else if(R.hist||R.zero){g.strokeStyle='#4a4a4a';hline(g,0,PW,p.y(0))}
+    if(R.hist)bars(p,R.hist.d,a,z,false);
+    for(const L of R.lines)path(p,L.d,a,z,L.col||C.t1,R.brk);
+  });
+  if(none&&all.every(d=>short(S,d))){g.font=FONT;g.textBaseline='middle';g.textAlign='left';g.fillStyle=C.t2;g.fillText(lack(R),8,p.top+p.h/2+8)}
+}
+/* 時間軸上要寫的字。maj：每盤（或每月、每年）的第一根；min：中間的時間 */
+function timeLabels(a,z){
+  const maj=[],min=[];
+  if(S.kind==='m'){
+    const tf=S.tf,need=70/bw*tf;
+    const step=[1,2,5,10,15,30,60,120,180,240,360,720].find(s=>s>=need&&s%tf===0)||tf*Math.ceil(need/tf);
+    const memo=new Map();
+    const onClock=m0=>{   /* 從這個時間對齊的 K 棒有沒有剛好開在整點上的（有就照整點標，沒有就照離起點多久標） */
+      let r=memo.get(m0);
+      if(r===undefined){r=false;for(let k=0;k<step;k+=tf)if((m0+k)%step===0){r=true;break}memo.set(m0,r)}
+      return r;
+    };
+    const name=(i,se)=>`${calMD(S.t[i])} ${hm(S.t[i])}${se.x?' 結算':''}${se.roll?' 換月':''}`;   /* 一段開頭：實際的月/日與幾點開始。不寫盤別（Magician 不出現盤別） */
+    let head=null;   /* 這個交易日寫了日期的那個標籤 */
+    if(a<z&&!S.first[a]){head={x:-4,txt:calMD(S.t[a]),pin:true};maj.push(head)}
+    for(let i=a;i<z;i++){
+      const se=SES[S.si[i]],x=X(i);
+      if(S.first[i]){
+        const k=S.si[i],day=k===0||SES[k-1].d!==se.d||!(i>0&&SES[S.si[i-1]].d===se.d),dep=day?null:head,m={x:x-bw/2,txt:name(i,se),day,dep};
+        if(day)head=m;
+        maj.push(m);
+      }else{const m0=dayMin(S.sb[i]),off=S.t[i]-S.sb[i];if(onClock(m0)?(m0+off)%step===0:off%step===0)min.push({x,txt:hm(S.t[i])})}
+    }
+  }else{
+    for(let i=a;i<z;i++){
+      const d=S.d0[i],pd=i>0?S.d0[i-1]:0,y=dY(d),m=dM(d),x=X(i),newY=dY(pd)!==y,newM=newY||dM(pd)!==m;
+      if(S.kind==='D'){
+        if(i===a&&!newM)maj.push({x:-4,txt:`${y}/${m}`,pin:true});
+        if(newM)maj.push({x:x-bw/2,txt:newY||i===a?`${y}/${m}`:`${m}月`,day:true});else min.push({x,txt:String(d%100)});
+      }else{
+        if(i===a&&!newY)maj.push({x:-4,txt:String(y),pin:true});
+        if(newY)maj.push({x:x-bw/2,txt:String(y),day:true});else if(S.kind==='M'||newM)min.push({x,txt:`${m}月`});
+      }
+    }
+  }
+  return{maj,min};
+}
+function drawSeps(bottom){   /* 每盤開頭的直線；太密就只留每個交易日的，再密就不畫 */
+  const lines=TL.maj.filter(m=>!m.pin),days=lines.filter(m=>m.day),lim=PW/14;
+  for(const m of lines.length<=lim?lines:days.length<=lim?days:[]){g.strokeStyle=m.day?C.day:C.line;vline(g,m.x,0,bottom)}
+}
+function drawAxis(bottom){
+  g.fillStyle=C.s1;g.fillRect(0,bottom,W,TAX);g.strokeStyle=C.line;hline(g,0,W,bottom);
+  g.font=FONT;g.textBaseline='middle';
+  const used=[],free=(x0,x1)=>x0>=0&&x1<=PW&&used.every(u=>x1<u[0]-8||x0>u[1]+8),y=bottom+TAX/2+1;
+  const put=(m,x0,col,align,x)=>{const w=g.measureText(m.txt).width;if(!free(x0,x0+w))return;used.push([x0,x0+w]);m.ok=true;g.fillStyle=col;g.textAlign=align;g.fillText(m.txt,x,y)};
+  const left=m=>Math.max(4,m.x+4);   /* 第一根只露出一部分時，字還是靠左寫出來 */
+  for(const m of TL.maj)if(m.day)put(m,left(m),C.t1,'left',left(m));                                  /* 先放每個交易日的第一盤 */
+  for(const m of TL.maj)if(m.pin)put(m,4,C.t1,'left',4);                                              /* 再放釘在最左邊的 */
+  for(const m of TL.maj)if(!m.day&&!m.pin&&(!m.dep||m.dep.ok))put(m,left(m),C.t1,'left',left(m));     /* 同一個交易日後面的那幾段：前面那一段有寫出來才寫 */
+  for(const m of TL.min){const w=g.measureText(m.txt).width;put(m,m.x-w/2,C.t2,'center',m.x)}
+  if(S.kind==='m'){g.fillStyle=C.t2;g.textAlign='center';g.fillText(utcTag(zo(S.t[lastFull(vis()[1])])),PW+AX/2,y)}   /* 右下角：圖上的時間是哪個時區 */
+}
+function thumb(a){   /* 捲動條上那一塊的左右位置 */
+  const full=Math.max(1,S.n);
+  let x0=a/full*PW,x1=Math.min(PW,(Math.min(right,S.n-1)+1)/full*PW);
+  if(x1-x0<24){x0=clamp((x0+x1)/2-12,0,PW-24);x1=x0+24}
+  return[x0,x1];
+}
+function draw(){
+  if(!W||!H)return;
+  if(tipAt!=null)queueMicrotask(()=>{if(tipAt!=null){if(tipS===S&&S&&S.n&&tipAt>=vis()[0]&&tipAt<vis()[1])openTip(tipAt,tipY);else closeTip()}});   /* 畫面動了：說明框跟著那一根走、數值重寫 */
+  g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle=C.s1;g.fillRect(0,0,W,H);
+  if(!S||!S.n){go.setTransform(DPR,0,0,DPR,0,0);go.clearRect(0,0,W,H);syncHours();return}
+  /* 左邊：全部放得下就不准把最新的推出去，放不下最多拉到第一根貼左緣；右邊：最多留四成空白 */
+  right=clamp(right,Math.max(0,Math.min(S.n-1,PW/bw-1)),S.n-1+Math.max(3,Math.floor(PW/bw*.4)));
+  const[a,z]=vis(),bottom=availH();
+  TL=timeLabels(a,z);
+  drawSeps(bottom);
+  for(const p of panes){
+    g.save();g.beginPath();g.rect(0,p.top,W,p.h);g.clip();
+    if(p.kind==='main')drawMain(p,a,z);else if(p.kind==='vol')drawVol(p,a,z);else drawSub(p,a,z);
+    g.restore();
+    if(p.top>0){g.strokeStyle=C.line;hline(g,0,W,p.top)}
+  }
+  g.strokeStyle=C.line;vline(g,PW,0,bottom);
+  drawAxis(bottom);
+  g.fillStyle='#141414';g.fillRect(0,H-SB,W,SB);
+  const[x0,x1]=thumb(a);
+  g.fillStyle=drag&&drag.type==='scroll'?'#5a5a5a':'#3c3c3c';g.fillRect(x0,H-SB+2,x1-x0,SB-4);
+  drawOver();
+  syncHours();
+}
+/* 十字線那一根是哪一段時間（寫在主圖左上角） */
+function when(i){
+  const d=S.d0[i];
+  if(S.kind==='m')return `${calMD(S.t[i])}（${calWk(S.t[i])}）${hm(S.t[i])}～${hm(S.te[i])}`;   /* 實際的月/日、星期、幾點到幾點；不寫盤別 */
+  const e=S.d1[i],one=tfN(S.tf)===1;
+  if(S.kind==='D')return one||e===d?`${dFull(d)}（${wkOf(d)}）`:`${dFull(d)}～${dOf(e)}`;
+  if(S.kind==='W')return (e===d?dFull(d):`${dFull(d)}～${dOf(e)}`)+(one?' 這一週':'');
+  return one||Math.floor(e/100)===Math.floor(d/100)?`${dY(d)} 年 ${dM(d)} 月`:`${dY(d)} 年 ${dM(d)} 月～${dY(e)===dY(d)?'':dY(e)+' 年 '}${dM(e)} 月`;
+}
+const whenShort=i=>S.kind==='m'?calMD(S.t[i])+' '+hm(S.t[i]):S.kind==='D'&&tfN(S.tf)===1?dFull(S.d0[i]):S.kind!=='M'?dOf(S.d0[i])+
+  (S.d1[i]===S.d0[i]?'':'～'+dOf(S.d1[i])):dY(S.d0[i])+'/'+dM(S.d0[i])+(Math.floor(S.d1[i]/100)===Math.floor(S.d0[i]/100)?'':'～'+
+    dM(S.d1[i]));
+const part=(t,col,cls)=>{const s=el('span',cls,t);if(col)s.style.color=col;return s};
+function tradeNote(i){   /* 十字線那一根在哪一筆回測的部位裡 */
+  if(!BT||BT.S!==S)return[];
+  const k=tradeAt(i);
+  if(k<0)return[];
+  const t=BT.T[k];
+  return[[`回測第 ${k+1} 筆 ${t.dir>0?'多':'空'}${t.qe>1?' '+t.q+' 口':''} ${fmtP(t.ep)}→${fmtP(t.xp)} 淨 ${sgp(t.net)} 點`,t.net>0?C.up:t.net<0?C.dn:null]];
+}
+function heads(){   /* 每一格左上角的字：十字線那一根的數值；沒有十字線就是畫面上最右邊那一根 */
+  if(!S||!S.n||!panes.length)return;
+  const[a,z]=vis(),i=hi!=null&&hi>=a&&hi<z?hi:lastFull(z),key=S.sym+'|'+S.tf+'|'+i;
+  if(key===headKey)return;
+  headKey=key;
+  showCost(i);
+  const P=PBY.get(S.sym);
+  for(const p of panes){
+    const[nm,vals]=paneParts(p,i);
+    p.elNm.textContent=nm;p.elV.replaceChildren(...vals.map(([t,col,cls])=>part(t,col,cls)));
+  }
+}
+function paneParts(p,i){   /* 這一格在第 i 根的名稱與一項一項的數值 [字, 顏色, 樣式]；左上角的字與說明框都用它 */
+  const P=PBY.get(S.sym);
+  if(p.kind==='main'){
+    const pc=i>0?S.c[i-1]:S.o[i],ch=S.c[i]-pc,cls=ch>0?'up':ch<0?'dn':'';
+    return[`${P.name} ${P.code}・${tfName(S.tf)}`,[['收 '+fmtP(S.c[i]),null,cls],
+      [`比前一根 ${sg(ch,pdec())}（${sg(ch/pc*100,2)}%）`,null,cls],...ovParts(i).flatMap(([h,v])=>h?[[h,C.t2],...v]:v),
+      ...marksOn().map(L=>markTxt(L,i)),...tradeNote(i)]];
+  }
+  if(p.kind==='vol')return['成交量',[[fmt(S.v[i])+' 口']]];
+  const R=subRes(p.inst),dec=R.dec||0;
+  return[defOf(p.inst,S.sym).lab(p.inst.p),R.txt?R.txt(i):R.lines.map(L=>[(R.bare?'':L.nm+' ')+num(S,L.d,i,dec,false,L.raw),L.col])];
+}
+/* 說明框：點一根 K 棒，在旁邊列出那一根每一格的數值；再點同一根、按 ×、按 Esc 關掉。畫面捲動時跟著那一根走，那一根捲出畫面就關掉 */
+let tipAt=null,tipS=null,tipY=0;
+function closeTip(){tipAt=null;tipS=null;$('#tip').hidden=true}
+function openTip(i,y){   /* 只寫這一根的開高低收，和圖上有用到的指標在這一根的值 */
+  tipAt=i;tipS=S;tipY=y;
+  const t=$('#tip'),head=el('div','th'),x=el('button',null,'×'),rows=[head];
+  /* 一行：名稱靠左、數值靠右，中間留空。plain＝整行就是一句字（分組的標題、標記），不拆 */
+  const line=(txt,col,plain)=>{
+    const r=el('div','tl'),m=plain?null:/^(.*?)[ 　]+(K 棒不夠多|\S+)$/.exec(txt);
+    if(m)r.append(part(m[1],col),' ',part(m[2],col,'tv'));else r.append(part(txt,col));   /* 中間那個空白是給複製文字用的，畫面上的間距是樣式給的 */
+    rows.push(r);
+  };
+  x.title='關掉（按 Esc 也可以）';x.setAttribute('aria-label','關掉說明框');x.dataset.act='tipx';
+  head.append(el('span',null,'～'+hm(S.te[i])),x);   /* 最上面只寫這一根到幾點；起的時間、日期、盤別都不寫 */
+  for(const[k,v]of[['開',S.o[i]],['高',S.h[i]],['低',S.l[i]],['收',S.c[i]]])line(k+' '+fmtP(v));
+  const inds=[];
+  for(const[h,v]of ovParts(i)){if(h){inds.push([h,C.t2,1]);for(const y of v)inds.push(['　'+y[0],y[1]])}else inds.push(...v)}
+  for(const L of marksOn())inds.push([...markTxt(L,i),1]);
+  for(const p of panes){
+    if(p.kind!=='sub')continue;
+    const[nm,vals]=paneParts(p,i),R=subRes(p.inst);
+    if(!R.txt&&R.lines.length===1)inds.push([nm+'　'+num(S,R.lines[0].d,i,R.dec||0,false,R.lines[0].raw),R.lines[0].col]);   /* 只有一個數的：名稱和數寫同一行 */
+    else{inds.push([nm,C.t2,1]);for(const v of vals)inds.push(['　'+v[0],v[1]])}
+  }
+  if(inds.length){rows.push(el('div','tsec'));for(const[txt,col,plain]of inds)line(txt,col,plain)}
+  if(BT&&BT.S===S){   /* 圖上有策略的進出：這一根在哪一筆裡，就寫那一筆的進出點位（同一根出場又反手的，兩筆都寫） */
+    let first=true;
+    for(let k=tradeFrom(i);k<BT.T.length&&BT.T[k].ei<=i;k++){
+      const q=BT.T[k],d=`第 ${k+1} 筆 ${q.dir>0?'多單':'空單'}${q.qe>1?' '+q.q+' 口':''}`;   /* 編號跟圖上箭頭、報告的每筆交易同一個 */
+      if(first){rows.push(el('div','tsec'));first=false}
+      line(d+'進場 '+fmtP(q.ep),q.dir>0?BTC.buy:BTC.sell);   /* 字的顏色：買紅、賣綠（圖上的箭頭 2026-12-29 起一律白色） */
+      if(q.why==='end')line(d+'還沒出場',null,1);else line(d+'出場 '+fmtP(q.xp),q.dir>0?BTC.sell:BTC.buy);
+    }
+  }
+  t.replaceChildren(...rows);t.hidden=false;t.scrollTop=0;placeTip();
+}
+function placeTip(){
+  const t=$('#tip');
+  if(tipAt==null)return;
+  if(tipS!==S||!S||!S.n){closeTip();return}
+  const[a,z]=vis();
+  if(tipAt<a||tipAt>=z){closeTip();return}
+  const x=X(tipAt),w=t.offsetWidth,h=t.offsetHeight,gap=Math.max(10,bw/2+6);
+  t.style.left=Math.round(x+gap+w<=PW?x+gap:Math.max(4,x-gap-w))+'px';
+  t.style.top=Math.round(clamp(tipY-24,4,Math.max(4,availH()-h-4)))+'px';
+}
+function drawOver(){   /* 十字線畫在另一層，滑鼠動的時候不用整張重畫 */
+  go.setTransform(DPR,0,0,DPR,0,0);go.clearRect(0,0,W,H);
+  heads();
+  if(!S||!S.n||hi==null)return;
+  const[a,z]=vis();
+  if(hi<a||hi>=z)return;
+  const bottom=availH(),x=Math.round(X(hi))+.5,p=my==null?null:panes.find(q=>my>=q.top&&my<q.top+q.h);
+  go.strokeStyle='#8c8c8c';go.setLineDash([3,3]);go.beginPath();
+  if(x<=PW){go.moveTo(x,0);go.lineTo(x,bottom)}
+  if(p){const y=Math.round(my)+.5;go.moveTo(0,y);go.lineTo(PW,y)}
+  go.stroke();go.setLineDash([]);
+  go.font=FONT;go.textBaseline='middle';
+  const txt=whenShort(hi),tw=go.measureText(txt).width+12,tx=clamp(x-tw/2,0,Math.max(0,PW-tw));
+  go.fillStyle=C.s3;go.fillRect(tx,bottom+1,tw,TAX-2);go.fillStyle=C.t1;go.textAlign='center';go.fillText(txt,tx+tw/2,bottom+TAX/2+1);
+  if(p&&p.val){go.fillStyle=C.s3;go.fillRect(PW+1,my-9,AX-1,18);go.fillStyle=C.t1;go.textAlign='left';go.fillText(p.fmt(p.val(my)),PW+6,my)}
+}
+
+/* ================= 滑鼠與鍵盤 ================= */
+const pos=e=>{const r=box.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const splitAt=y=>{for(let j=1;j<panes.length;j++)if(Math.abs(y-panes[j].top)<=4)return j;return 0};   /* 滑鼠是不是在兩格中間的線上 */
+const canSplit=j=>j>0&&panes[j-1].h+panes[j].h>=2*MINH;                                              /* 這條線拖不拖得動 */
+const setH=(p,h)=>{if(p.kind==='vol')ST.volH=h;else if(p.kind==='sub')p.inst.h=h};
+const toChart=()=>box.focus({preventScroll:true});
+function hover(x,y){   /* 滑鼠在這裡時，十字線該在哪一根 */
+  const i=idxAt(x),[a,z]=vis();
+  hi=x<=PW&&y<H-SB&&i>=a&&i<z?i:null;my=y<availH()?y:null;
+}
+function zoom(k,x){
+  const nb=clamp(bw*k,1,60);
+  if(x==null){const[a,z]=vis();x=hi!=null&&hi>=a&&hi<z?X(hi):PW}
+  x=clamp(x,0,PW);
+  const at=right-(PW-x)/bw;
+  right=at+(PW-x)/nb;bw=nb;saveSoon();draw();
+}
+box.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#tip')){if(e.target.closest('button'))closeTip();return}   /* 說明框裡面：可以選字，按 × 關掉 */
+  if(e.button!==0||!S||!S.n||e.target.closest('button'))return;
+  const{x,y}=pos(e);
+  toChart();
+  if(y>=H-SB){
+    const[a]=vis(),[x0,x1]=thumb(a);
+    if(x<x0||x>x1){right=Math.min(x/PW*S.n+(right-a)/2,S.n-1+3);draw()}   /* 點空白處：跳過去，但不超過最新 */
+    drag={type:'scroll',x0:x,r0:right,S};hi=null;my=null;
+  }else{
+    const j=x<PW?splitAt(y):0;
+    if(canSplit(j)){drag={type:'split',j,y0:y};hi=null;my=null;drawOver()}
+    else drag={type:'pan',x0:x,y0:y,r0:right,S,still:true};
+  }
+  try{box.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+});
+box.addEventListener('pointermove',e=>{
+  if(!S||!S.n)return;
+  const{x,y}=pos(e);
+  if(drag){
+    if(drag.S&&drag.S!==S){drag.S=S;drag.x0=x;drag.r0=right}   /* 剛填完分鐘或時段就直接按圖：K 棒是按下去之後才換好的，從現在的位置重新算 */
+    if(drag.type==='pan'){if(Math.abs(x-drag.x0)>3||Math.abs(y-drag.y0)>3)drag.still=false;if(drag.still)return;right=drag.r0-(x-drag.x0)/bw;draw();hover(x,y);drawOver()}
+    else if(drag.type==='scroll'){right=Math.min(drag.r0+(x-drag.x0)/PW*S.n,Math.max(drag.r0,S.n-1+3));draw()}
+    else{
+      if(drag.hu===undefined){   /* 真的拖動了才把目前畫面上的高度當成設定值 */
+        if(y===drag.y0)return;
+        for(const p of panes)setH(p,p.h);
+        drag.hu=panes[drag.j-1].h;drag.hl=panes[drag.j].h;
+      }
+      const dy=y-drag.y0,u=panes[drag.j-1],l=panes[drag.j],lu=Math.min(MINH,drag.hu),ll=Math.min(MINH,drag.hl);
+      if(u.kind==='main')setH(l,clamp(drag.hl-dy,ll,Math.max(ll,drag.hl+drag.hu-minMain())));
+      else{const hu=clamp(drag.hu+dy,lu,drag.hu+drag.hl-ll);setH(u,hu);setH(l,drag.hu+drag.hl-hu)}
+      layout();draw();
+    }
+    return;
+  }
+  if(y>=H-SB){box.style.cursor='default';hi=null;my=null;drawOver();return}
+  box.style.cursor=x<PW&&canSplit(splitAt(y))?'ns-resize':'crosshair';
+  hover(x,y);drawOver();
+});
+const endDrag=e=>{
+  if(!drag)return;
+  if(drag.type==='split'&&drag.hu!==undefined)save();
+  const click=e&&e.type==='pointerup'&&drag.type==='pan'&&drag.still&&drag.S===S;
+  drag=null;
+  if(click){   /* 沒有拖動＝點一下：那一根的說明框。再點同一根就關掉 */
+    const{x,y}=pos(e),i=idxAt(x),[a,z]=vis();
+    if(x<=PW&&y<availH()&&i>=a&&i<z){if(tipAt===i&&tipS===S)closeTip();else openTip(i,y)}else closeTip();
+  }
+  if(S)draw();
+};
+box.addEventListener('pointerup',endDrag);
+box.addEventListener('pointercancel',endDrag);
+box.addEventListener('pointerleave',()=>{if(!drag){hi=null;my=null;drawOver()}});
+box.addEventListener('wheel',e=>{
+  if(e.ctrlKey||!S||!S.n)return;
+  e.preventDefault();
+  if(drag)return;   /* 拖曳中不理滾輪，免得畫面跳 */
+  const{x,y}=pos(e),unit=e.deltaMode===1?33:e.deltaMode===2?300:1;
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){right+=e.deltaX*unit/bw;draw();hover(x,y);drawOver()}
+  else if(e.deltaY){zoom(clamp(Math.exp(-e.deltaY*unit*.0014),1/1.15,1.15),x);hover(x,y);drawOver()}   /* 觸控板一次送很多小格，照大小算倍率 */
+},{passive:false});
+box.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||!S||!S.n)return;
+  const[a,z]=vis();
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    hi=clamp((hi!=null&&hi>=a&&hi<z?hi:lastFull(z))+(e.key==='ArrowLeft'?-1:1),0,S.n-1);my=null;
+    if(right<hi)right=hi;else if(right>hi+PW/bw-1)right=hi+PW/bw-1;   /* 十字線那根要整根看得到 */
+    draw();
+  }else if(e.key==='+'||e.key==='=')zoom(1.2);
+  else if(e.key==='-')zoom(1/1.2);
+  else if(e.key==='Home'){right=0;hi=null;draw()}
+  else if(e.key==='End'){right=S.n-1+3;hi=null;draw()}
+  else if(e.key==='Escape'&&tipAt!=null)closeTip();
+  else return;
+  e.preventDefault();
+});
+$('#heads').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const inst=ST.inds.find(x=>x.id===+b.dataset.id);
+  if(!inst)return;
+  if(b.dataset.a==='rm')removeInd(inst);else moveInd(inst,b.dataset.a==='up'?-1:1);
+});
+
+/* ================= 上面：K 棒幾分鐘、日週月、時段 ================= */
+const barMsg=t=>{$('#barmsg').textContent=t||''};
+function setTf(tf){if(tf===ST.tf||!okTf(tf))return;ST.tf=tf;save();show(true)}
+/* typed＝使用者真的在那兩格打過字。數字沒變、但時段原本是照別的時區填的：打過字就改成照現在選的時間，只是點進去又離開就不動 */
+function setWin(w,typed){
+  if(!w&&!ST.win)return;
+  if(w&&ST.win&&w[0]===ST.win[0]&&w[1]===ST.win[1]&&!(typed&&winZone()!==zoneFor(ST.sym,ST.tz)))return;
+  ST.win=w;ST.wz=ST.tz;save();show(true);
+}
+/* 日期起迄：只看哪幾個交易日。哪一邊空著就是那一邊不限，兩邊都空＝全部 */
+function setRng(r){
+  if(r&&r[0]===null&&r[1]===null)r=null;
+  if(JSON.stringify(r)===JSON.stringify(ST.rng))return;
+  ST.rng=r;save();show(true);
+}
+const rngErr=t=>{$('#rngerr').textContent=t||''};
+function applyRng(){
+  const rd=i=>{const v=i.value,m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);return!v?null:m&&okDay(+m[1]*1e4+ +m[2]*100+ +m[3])?+m[1]*1e4+ +m[2]*100+ +m[3]:NaN};
+  const a=rd($('#d0')),b=rd($('#d1'));
+  if(a!==a||b!==b){rngErr('日期看不懂，要是 西元年-月-日');return}
+  if(a&&b&&a>b){rngErr('上面那一天要在下面那一天之前');return}
+  rngErr('');setRng([a,b]);syncBar();
+}
+const LASTSYM=new Map();   /* 每個交易所上次看的是哪個商品（只記在這個開著的頁面） */
+function setSym(code){if(code===ST.sym||!PBY.has(code))return;barMsg('');LASTSYM.set(PBY.get(ST.sym).E.code,ST.sym);ST.sym=code;save();show(true)}
+function setEx(code){   /* 換交易所：回到那個交易所上次看的商品，沒看過就第一個。時段那兩格的數字不動（照「交易所當地」填的，就變成新交易所的當地時刻） */
+  if(PBY.get(ST.sym).E.code===code)return;
+  const to=LASTSYM.get(code)||(PRODS.find(p=>p.E.code===code)||{}).code;
+  if(to)setSym(to);
+}
+/* 兩個時區在這個商品每一盤開盤時差幾分鐘：每一盤都一樣才回傳那個數；有一盤不一樣（其中一邊有日光節約時間）就回 null */
+function constDiff(P,a,b){
+  if(a===b)return 0;
+  let d=null;
+  for(const se of P.ses){const x=zoff(a,se.st)-zoff(b,se.st);if(d===null)d=x;else if(x!==d)return null}
+  return d;
+}
+/* 換「時間」：只是換個時區看，留下來的 K 棒一根都不變。
+   有填時段時：新時區跟時段的時區時差固定，就把那兩格換算成新時區的時刻（留下的 K 棒一模一樣）；
+   時差不固定（有日光節約時間）就不動那兩格，旁邊標明它是照哪個「時間」填的 */
+function setTz(z){
+  if(z===ST.tz||!okTz(z))return;
+  if(ST.win){
+    const d=constDiff(PBY.get(ST.sym),zoneFor(ST.sym,z),winZone());
+    if(d!==null){ST.win=ST.win.map(x=>mod1440(x+d));ST.wz=z}
+  }
+  ST.tz=z;barMsg('');save();show(true);
+}
+/* 左邊的「交易時間」：畫面最右邊那一盤前後、每種盤各找最近的一盤，照畫面的時區寫（行情還沒解好時用最後一盤） */
+let hoursKey=null;
+function syncHours(){
+  if(!ST)return;
+  const P=PBY.get(ST.sym),zone=zoneFor(ST.sym,ST.tz),ready=S&&S.sym===ST.sym&&S.n>0,has=P.ses.length>0;
+  const now=Math.floor(Date.now()/6e4),ref=ready?S.si[lastFull(vis()[1])]:P.ses.length-1;
+  const at=has?P.ses[ref].st:now,key=ST.sym+'|'+zone+'|'+(has?ref:Math.floor(now/60));   /* 沒有行情：照今天算，一小時重算一次 */
+  if(key===hoursKey)return;
+  hoursKey=key;
+  const hz=m=>hm0(mod1440(m+zoff(zone,m))),rows=[];
+  const row=(k,v)=>{const d=el('div');d.append(el('span',null,v));rows.push(d)};   /* 只寫幾點到幾點，不寫盤別 */
+  P.kinds.forEach((k,ty)=>{
+    if(!has){   /* 還沒有行情：用設定的「當地幾點開盤、開幾分鐘」，換成今天的時刻 */
+      if(k[2]==null||k[3]==null)return;
+      const eo=zoff(P.E.tz,now),open=Math.floor((now+eo)/1440)*1440+k[2]-eo;
+      row(k[0],`${hz(open)}～${hz(open+k[3])}`);
+      return;
+    }
+    let j=-1;
+    for(let i=ref;i>=0;i--)if(P.ses[i].ty===ty){j=i;break}
+    for(let i=ref+1;j<0&&i<P.ses.length;i++)if(P.ses[i].ty===ty)j=i;
+    if(j<0)return;   /* 行情裡沒有這種盤 */
+    const se=P.ses[j];
+    row(k[0],`${hz(se.st)}～${hz(se.st+se.L)}${se.x?'（結算日）':''}`);
+  });
+  if(P.E.note)rows.push(el('div','w',P.E.note));
+  $('#hours').replaceChildren(...rows);
+  $('#hrcap').textContent=`交易時間（${utcTag(zoff(zone,at))}）`;
+}
+/* 左邊的「整段 K 線長度」（原本叫「這張圖的資料」）：現在這份 K 棒共幾根、第一根從幾點開始、最後一根到幾點（照畫面的時區）。
+   指標是從第一根開始算的，起點不同，算出來的數字可能不同，所以要看得到 */
+function seriesEnd(){   /* 最後一根到幾點。日／週／月 K 的最後一筆若是收盤後那一根零星的，算到收盤為止（跟分鐘 K 一致） */
+  const e=S.te[S.n-1];
+  if(S.kind!=='m')for(let k=SES.length-1;k>=0;k--)if(SES[k].st<e)return Math.min(e,SES[k].st+SES[k].L);
+  return e;
+}
+function syncRange(){
+  const row=(k,v)=>{const d=el('div');d.append(el('span',null,k),el('span',null,v));return d};
+  if(!S||!S.n){$('#range').replaceChildren(row('K 棒',S?'0 根':'—'));$('#rgcap').textContent='整段 K 線長度';return}
+  const a=S.t[0],b=seriesEnd(),oa=zo(a),ob=zo(b-1),tag=o=>oa===ob?'':`（${utcTag(o)}）`;   /* 頭尾時差不同（跨過日光節約）就各自標 */
+  const span=el('div');span.append(el('span',null,`${calFull(a)} ${hm(a)}${tag(oa)}`),el('span',null,'～'),el('span',null,`${calFull(b)} ${hm(b)}${tag(ob)}`));   /* 起、迄寫在同一列 */
+  $('#range').replaceChildren(row('K 棒',`${fmt(S.n)} 根（${tfName(S.tf)}）`),span);
+  $('#rgcap').textContent='整段 K 線長度'+(oa===ob?`（${utcTag(oa)}）`:'');
+}
+/* ---- 成本：手續費、稅 ---- */
+const COSTNM={fee:'手續費',tax:'稅'};
+const taxText=()=>ST.cost.td?TAXDEF:ST.cost.tax,feeText=()=>ST.cost.td?FEEDEF:ST.cost.fee;   /* 稅、手續費現在用的是哪一條 */
+function costPart(k,i,px){   /* 這一格在第 i 根是單邊幾點：{v} 有值、{none} 沒填、{err} 算不出來。px：「價」用哪個價（回測給成交價；不給就是那一根的收盤價） */
+  const f=k==='tax'?taxText():feeText();
+  if(!f)return{none:true};
+  try{
+    const v=costEval(TREES.get(f)||costParse(f),{'價':px==null?S.c[i]:px,'每點':PBY.get(S.sym).pv});
+    return v>=0&&v<Infinity?{v}:{err:COSTNM[k]+'算出來不是 0 以上的數'};
+  }catch(e){return{err:COSTNM[k]+'：'+e.message}}
+}
+function costAt(i,px){   /* 手續費＋稅，在第 i 根是單邊幾點：{v, fee, tax} 有值、{none} 兩格都沒填、{err} 算不出來 */
+  const a=costPart('fee',i,px),b=costPart('tax',i,px);
+  if(a.err||b.err)return{err:a.err||b.err};
+  if(a.none&&b.none)return{none:true};
+  return{v:(a.v||0)+(b.v||0),fee:a.v||0,tax:b.v||0};
+}
+function showCost(i){   /* 兩格後面平常不寫字（算出來幾點不用寫）；只有算不出來的時候寫原因 */
+  const u=$('#costu'),c=ST.cost;
+  let t='';
+  if((feeText()||taxText())&&i!=null&&S&&S.n){const r=costAt(i);if(r.err)t=r.err}
+  if(u.textContent!==t)u.textContent=t;
+  u.classList.toggle('bad',!!t);
+}
+function costNote(i){   /* 附在對話、報告裡的那一句 */
+  const c=ST.cost;
+  if(!feeText()&&!taxText())return'';
+  const r=i==null?{}:costAt(i);
+  return `成本（單邊，${c.td?'預設':'自訂'}）手續費 ${feeText()||'0'} 點＋稅 ${taxText()||'0'} 點`+(r.v!=null?`（這一根合計約 ${fmtPt(r.v)} 點）`:'');
+}
+const COSTHELP='可以直接填數字（單邊幾點），也可以填公式，寫法跟 Python 一樣：數字、+ - * /、//（整除）、括號、max(a,b)、min(a,b)、int(x)，以及 price（回測時是那一筆的成交價；圖上顯示的是那一根的收盤價）、point_value（這個商品一點多少錢）。空著＝0。改完按 Enter';
+function renderCost(){
+  /* 預設是一組：手續費 0、稅是那條公式，兩格都直接寫出來（看得到單位與公式，不能改）；選自訂兩格才能改 */
+  {const td=ST.cost.td;$('#taxsel').value=td?'d':'c';
+   for(const k of['fee','tax']){const t=$('#'+k);t.value=k==='tax'?taxText():feeText();t.readOnly=td;t.classList.toggle('on',!td&&!!ST.cost[k])}}
+  headKey=null;
+  if(S&&S.n)drawOver();else showCost(null);
+}
+const costChanged=()=>{save();renderCost()};
+function applyCost(k){   /* 使用者在手續費或稅那一格填了東西 */
+  const inp=$('#'+k),raw=inp.value;
+  if(ST.cost.td)return true;   /* 用預設時兩格都不能改 */
+  if(!costNorm(raw)){barMsg('');inp.value='';if(ST.cost[k]){ST.cost[k]='';costChanged()}return true}
+  const t=costOk(raw);
+  if(!t){barMsg(COSTNM[k]+'看不懂：'+costOk.err+'。可以填數字，或用 Python 的寫法：+ - * / //、括號、max(a,b)、min(a,b)、int(x)、price、point_value');return false}
+  barMsg('');inp.value=t;if(t!==ST.cost[k]){ST.cost[k]=t;costChanged()}return true;
+}
+function wireCost(){
+  $('#fee').title='手續費：單邊幾點，進場、出場各算一次。例：填 1 就是一邊 1 點；一口 50 元可以填 50/point_value。'+COSTHELP;
+  $('#tax').title='稅：單邊幾點，進場、出場各算一次。例：臺灣的股價類期貨，期貨交易稅是契約金額的十萬分之二、買賣雙方各課一次，填 price*0.00002。不想分開算就填 0，把全部的成本填在手續費。'+COSTHELP;
+  $('#taxsel').title='成本怎麼算。「預設」是一組：手續費 0 點＋稅 '+TAXDEF+' 點（單邊）——稅這條公式照成交價分級，價位每多一萬點多 1 點、最少 2 點，已經連手續費一起估進去了，所以手續費是 0；進場、出場各算一次。「自訂」：兩格都可以自己改，從預設這一組開始改，或填數字';
+  {const sel=$('#taxsel');sel.addEventListener('pointerdown',()=>{sel._mouse=true});sel.addEventListener('keydown',()=>{sel._mouse=false});
+   sel.onchange=()=>{   /* 切到自訂：還沒填過就先把預設的公式放進去，從它開始改 */
+     barMsg('');ST.cost.td=sel.value==='d';if(!ST.cost.td&&!ST.cost.tax&&!ST.cost.fee){ST.cost.fee=FEEDEF;ST.cost.tax=TAXDEF}costChanged();
+     if(!ST.cost.td){$('#fee').focus();$('#fee').select()}else if(sel._mouse)toChart();
+   }}
+  for(const k of['fee','tax']){
+    const inp=$('#'+k);
+    inp.setAttribute('aria-label',COSTNM[k]+'：單邊幾點，或公式');
+    inp.addEventListener('change',()=>applyCost(k));
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(applyCost(k))toChart()}});
+  }
+  renderCost();
+}
+function syncBar(){
+  const P=PBY.get(ST.sym),isMin=typeof ST.tf==='number';
+  renderSyms();
+  if(indSym!==ST.sym){indSym=ST.sym;renderInds();renderPick()}
+  $('#exsel').value=P.E.code;$('#tzsel').value=ST.tz;
+  $('#tzsel').options[0].textContent=TZS[0][1]+(P.E.city?`（${P.E.city}）`:'');
+  const off=!!ST.win&&winZone()!==zoneFor(ST.sym,ST.tz),wt=$('#wzt');   /* 時段是照別的「時間」填的：標出來 */
+  wt.hidden=!off;
+  if(off){wt.textContent=`照「${tzName(ST.wz)}」`;wt.title=`這個時段是照「${tzName(ST.wz)}」的時刻填的。換「時間」不會改變留下的 K 棒；在這兩格重新填，就改成照現在選的「時間」`}
+  winDirty=false;
+  syncHours();
+  barU=tfU(ST.tf);if(isMin)lastMin=ST.tf;tfDirty=false;
+  $('#tfmin').value=tfN(ST.tf);$('#tfmin').classList.add('on');
+  for(const b of document.querySelectorAll('#tfs button'))b.setAttribute('aria-pressed',String(b._tf===barU));
+  $('#w0').value=ST.win?hm0(ST.win[0]):'';$('#w1').value=ST.win?hm0(ST.win[1]):'';
+  for(const i of[$('#w0'),$('#w1')])i.classList.toggle('on',!!ST.win);
+  $('#wclr').hidden=!ST.win;
+  [$('#d0'),$('#d1')].forEach((i,k)=>{   /* 日期起迄：月曆只給選有資料的那幾天之間 */
+    const d=ST.rng&&ST.rng[k];
+    i.value=d?dFull(d):'';i.classList.toggle('on',!!d);i.min=P.ses.length?dFull(P.from):'';i.max=P.ses.length?dFull(P.to):'';
+  });
+  $('#dclr').hidden=!ST.rng;
+}
+/* K 棒的週期＝前面那格的數字＋後面選的單位（分、日、週、月）。barU：現在亮著的單位；lastMin：上一次用的分鐘數；tfDirty：那格打過字還沒套用 */
+let barU='m',lastMin=0,tfDirty=false;
+function applyTf(){   /* 使用者在那格填了數字：照現在亮著的單位套用 */
+  const s=half($('#tfmin').value);
+  if(!s){barMsg('');syncBar();return true}
+  const n=/^\d{1,4}$/.test(s)?+s:NaN,tf=n===n&&n>=1?mkTf(n,barU):null;
+  if(tf==null||!okTf(tf)){barMsg(barU==='m'?'K 棒請填 1～1440 的整數（幾分鐘一根）':`K 棒請填 1～${MAXBIG} 的整數（幾${UNITS.find(u=>u[0]===barU)[1]}一根）`);return false}
+  barMsg('');setTf(tf);syncBar();return true;
+}
+function pickUnit(u){   /* 按了單位：那格剛打過數字就用那個數字；沒有的話，日、週、月是 1，分鐘用上一次的分鐘數（沒用過就等使用者填） */
+  const s=half($('#tfmin').value),typed=tfDirty&&/^\d{1,4}$/.test(s)?+s:0;
+  if(u===tfU(ST.tf)&&!typed){syncBar();return true}
+  const n=typed||(u==='m'?lastMin:1);
+  if(!n){   /* 換成分鐘但還不知道幾分：單位先亮起來，等使用者填 */
+    barU=u;for(const b of document.querySelectorAll('#tfs button'))b.setAttribute('aria-pressed',String(b._tf===u));
+    $('#tfmin').value='';barMsg('填幾分鐘一根，按 Enter');$('#tfmin').focus();return false;
+  }
+  const tf=mkTf(n,u);
+  if(!okTf(tf)){barU=u;for(const b of document.querySelectorAll('#tfs button'))b.setAttribute('aria-pressed',String(b._tf===u));
+    barMsg(u==='m'?'K 棒請填 1～1440 的整數（幾分鐘一根）':`K 棒請填 1～${MAXBIG} 的整數`);$('#tfmin').focus();return false}
+  barMsg('');setTf(tf);syncBar();return true;
+}
+let winDirty=false;   /* 使用者在時段那兩格打過字、還沒套用 */
+function applyWin(){   /* 使用者填了時段的起、迄 */
+  const a=half($('#w0').value),b=half($('#w1').value),b24=/^24([:.]?00)?$/.test(b);
+  if(!a&&!b){barMsg('');setWin(null);return true}
+  if(!a||!b){barMsg('時段的起、迄都要填（兩格都清空＝看整天）');return false}
+  const w=[parseHM(a),b24?0:parseHM(b)];   /* 迄填 24:00 就是半夜 00:00 */
+  if(w[0]!==w[0]||w[1]!==w[1]){barMsg('時間請寫成 08:45 或 0845（半夜寫 00:00）');return false}
+  if(b24&&w[0]===0){barMsg('');setWin(null);syncBar();return true}   /* 00:00～24:00 就是整天 */
+  if(w[0]===w[1]){barMsg('時段的起、迄不能一樣');return false}
+  barMsg('');setWin(w,winDirty);syncBar();return true;
+}
+function renderBar(){
+  const gT=$('#tfs'),tm=$('#tfmin'),es=$('#exsel'),ts=$('#tzsel');
+  for(const E of EXLIST){const o=el('option',null,E.name+(E.code&&E.code!==E.name?' '+E.code:''));o.value=E.code;es.append(o)}
+  for(const[k,nm]of TZS){const o=el('option',null,nm);o.value=k;ts.append(o)}
+  for(const m of[es,ts]){m.addEventListener('pointerdown',()=>{m._mouse=true});m.addEventListener('keydown',()=>{m._mouse=false})}   /* 用滑鼠選的，選完焦點回到圖上；用鍵盤選的留在選單 */
+  es.onchange=()=>{setEx(es.value);syncBar();if(es._mouse)toChart()};
+  ts.onchange=()=>{setTz(ts.value);syncBar();if(ts._mouse)toChart()};
+  for(const[u,nm]of UNITS){const b=el('button',null,nm);b._tf=u;b.title=u==='m'?'幾分鐘一根':`幾${nm}一根（前面那格不改就是 1 ${nm}）`;b.onclick=e=>{if(pickUnit(u)&&e.detail>0)toChart()};gT.append(b)}
+  tm.setAttribute('aria-label','一根 K 棒是幾個單位');tm.addEventListener('input',()=>{tfDirty=true});$('#w0').setAttribute('aria-label','時段從幾點幾分開始');
+  tm.addEventListener('change',applyTf);
+  tm.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(applyTf())toChart()}});
+  const w0=$('#w0'),w1=$('#w1');
+  for(const i of[w0,w1]){
+    i.addEventListener('input',()=>{winDirty=true});
+    i.addEventListener('focusout',e=>{if(e.relatedTarget!==w0&&e.relatedTarget!==w1)applyWin()});   /* 起、迄兩格都離開了才套用，填到一半不會先套半套 */
+    i.addEventListener('keydown',e=>{
+      if(e.key!=='Enter')return;
+      e.preventDefault();
+      if(i===w0&&w0.value.trim()&&!w1.value.trim()){w1.focus();return}   /* 起填好了、迄還沒填：跳到迄 */
+      if(applyWin())toChart();
+    });
+  }
+  $('#wclr').onclick=e=>{barMsg('');setWin(null);syncBar();if(e.detail>0)toChart()};
+  for(const i of[$('#d0'),$('#d1')])i.addEventListener('change',applyRng);
+  $('#dclr').onclick=e=>{rngErr('');setRng(null);syncBar();if(e.detail>0)toChart()};
+}
+
+/* ================= 左邊：交易所、商品、指標與策略 ================= */
+let listEx=null,infoSym=null,indSym=null;
+function renderSyms(){   /* 下拉選單只列現在這個交易所的商品（換了交易所才重列）；底下寫選到的那個商品的資料期間與合約 */
+  const P=PBY.get(ST.sym),sel=$('#symsel');
+  if(listEx!==P.E){
+    listEx=P.E;sel.replaceChildren();
+    for(const p of PRODS){
+      if(p.E!==P.E)continue;
+      const o=el('option',null,`${p.name} ${p.code}`+(p.ses.length?'':'（沒行情）'));
+      o.value=p.code;sel.append(o);
+    }
+  }
+  sel.value=ST.sym;
+  if(infoSym===ST.sym)return;
+  infoSym=ST.sym;
+  $('#syminfo').replaceChildren(el('small',null,P.ses.length?`${dY(P.from)===dY(P.to)?dOf(P.from):dFull(P.from)}～${dY(P.from)===dY(P.to)?dOf(P.to):dFull(P.to)}・${P.contract}`:'還沒有行情'));
+}
+function renderSide(){
+  const sel=$('#symsel');
+  sel.addEventListener('pointerdown',()=>{sel._mouse=true});sel.addEventListener('keydown',()=>{sel._mouse=false});
+  sel.onchange=()=>{setSym(sel.value);if(sel._mouse)toChart()};
+}
+const indErr=t=>{$('#inderr').textContent=t||''};
+const STROW=new Map();   /* 策略用到的指標：公式 → renderInds() 做好的那一列 */
+const MSOPEN=new Set();   /* 哪幾個標記的「樣子」那一列是打開的（只記在開著的頁面） */
+function renderInds(){   /* 只列已經加到圖上的，一個一列；有數字的可以直接改。要加新的按「＋ 新增」 */
+  /* 兩區，各自一個標題，平行排：「指標」（#inds）與「策略」（#stlist）。策略用到的指標（k:'st'）不放在指標那一區：做好的那一列放進 STROW（公式 → 那一列），最後由 renderStrats() 排到各個策略底下 */
+  const wi=$('#inds'),sym=ST.sym,nst=ST.inds.filter(x=>x.k==='st').length;wi.replaceChildren();STROW.clear();
+  if(ST.inds.length===nst)wi.append(el('div','pn','圖上還沒有指標，按「＋ 新增」挑。'));
+  let k2=0,k3=0;
+  for(const x of ST.inds){
+    const wrap=x.k==='st'?STROW.set(x.e,el('div','kr')).get(x.e):wi;
+    const D=defOf(x,sym),rm=el('button',null,'×');
+    rm.dataset.act='rm';rm.dataset.id=x.id;rm.title='從圖上移除';
+    if(!D)continue;
+    rm.setAttribute('aria-label','移除 '+D.lab(x.p));
+    const at=atOf(x,sym),mk=at==='mark',mcol=mk?markCol(x,k3++):'',lcol=at==='main'&&!(D.at==='sub'&&D.multi)?LINE[k2++%LINE.length]:'';
+    /* 名稱前面的色塊（標記的是它的記號）是一顆按鈕：點一下把這一個先從圖上藏起來（不移除），再點一下放回來 */
+    const dot=()=>{
+      const b=el('button','dt'+(mk?' mg':'')+(x.hd?' hid':''),mk?MSHAPE[x.m.s]:'');
+      if(mk)b.style.color=mcol;else b.style.background=lcol||'#8c8c8c';
+      b.dataset.act='hide';b.dataset.id=x.id;b.title=x.hd?'現在藏起來了，點一下放回圖上':'點一下先從圖上藏起來（不移除），再點一下放回來';
+      b.setAttribute('aria-pressed',String(!x.hd));b.setAttribute('aria-label',(x.hd?'顯示 ':'隱藏 ')+D.nm);
+      return b;
+    };
+    const style=()=>{   /* 樣子那一列（畫在 K 線上的才有）。標記：形狀、上面或下面、大小、顏色；線：粗細 */
+      if(at==='sub'||!MSOPEN.has(x.id))return;
+      const r=el('div','ms');
+      const sel=(act,opts,val,lab)=>{const q=el('select');opts.forEach((t,i)=>{const o=el('option',null,t);o.value=i;q.append(o)});
+        q.value=val;q.dataset.act=act;q.dataset.id=x.id;q.setAttribute('aria-label',D.nm+lab);q.title=D.nm+lab;return q};
+      if(mk){
+        const auto=el('button',null,'自動');
+        auto.dataset.act='col';auto.dataset.id=x.id;auto.dataset.c=-1;auto.title='顏色照先後自動配';auto.classList.toggle('on',x.m.c<0);
+        r.append(sel('shape',MSHAPE.map((t,i)=>t+' '+MSHAPEZH[i]),x.m.s,'的形狀'),sel('side',['K 棒下面','K 棒上面'],x.m.u,'畫在哪一邊'),el('small',null,'大小'),sel('size',SZMARK,lvl(x.m.z,2),'的大小'),auto);
+        MARKC.forEach((c,i)=>{const b=el('button','sw');b.style.background=c;b.dataset.act='col';b.dataset.id=x.id;b.dataset.c=i;
+          b.setAttribute('aria-label','顏色 '+(i+1));b.classList.toggle('on',x.m.c===i);r.append(b)});
+      }else{
+        r.append(el('small',null,'粗細'),sel('size',SZLINE,lvl(x.m.z,2),'的線多粗'));
+      }
+      wrap.append(r);
+    };
+    let more=null;
+    const place=()=>{   /* 畫在哪：K 線上或副圖，自己選。標記不能換，那個位置是「標記」鈕，按了打開改樣子的那一列 */
+      if(mk){const b=el('button','lk',ATZH.mark);b.dataset.act='look';b.dataset.id=x.id;b.title='改這個標記的樣子（形狀、畫在 K 棒上面或下面、大小、顏色）';
+        b.setAttribute('aria-expanded',String(MSOPEN.has(x.id)));b.setAttribute('aria-label',D.nm+'的樣子');return b}
+      const s=el('select','pl');
+      for(const a of['main','sub']){const o=el('option',null,ATZH[a]);o.value=a;s.append(o)}
+      if(at==='main'){   /* 畫在 K 線上的：多一顆「⋯」，按了打開改大小的那一列 */
+        const b=el('button','lk','⋯');b.dataset.act='look';b.dataset.id=x.id;b.title='改大小（線的粗細）';
+        b.setAttribute('aria-expanded',String(MSOPEN.has(x.id)));b.setAttribute('aria-label',D.nm+'的大小');more=b;
+      }
+      s.value=at;s.dataset.act='at';s.dataset.id=x.id;s.setAttribute('aria-label',D.nm+'畫在哪');
+      s.title='畫在 K 線上或副圖'+(D.at==='sub'?'。這個指標的數字不是價位：畫在 K 線上時用虛線，跟著畫面的上下界變形（畫面上它最低的值對到 K 棒的最低、最高對到最高），不是價格的位置；數值看圖的左上角':'');
+      return s;
+    };
+    /* 一個一列：色塊、名稱、參數、畫在哪、移除都在同一列。公式不另外寫一列，滑鼠移到這一列上才看得到 */
+    const r=el('div','ii'+(D.ps.length>1?' multi':'')+(x.hd?' hid':''));
+    r.title=x.k==='st'?'策略用到的指標。移除以後不會自己回來，要再看按它那一列的「畫」。公式：'+x.e:x.k==='cus'?'公式：'+x.e:x.k==='lib'?(D.lib.info?D.lib.info+'\n':'')+'公式：'+D.lib.e:D.info;
+    r.append(dot(),el('span','inm',D.nm));
+    D.ps.forEach(([pn,,lo,up],i)=>{
+      const inp=el('input');
+      inp.value=x.p[i];inp.inputMode='numeric';inp.autocomplete='off';inp.title=`${pn}（${lo}～${up}），改完按 Enter`;inp.setAttribute('aria-label',`${D.nm}的${pn}`);inp.dataset.id=x.id;
+      if(D.ps.length>1)r.append(el('small',null,pn[0]));
+      r.append(inp);
+    });
+    if(D.ps.length===1)r.append(el('small',null,D.unit??'根'));
+    {const pl=place();r.append(el('span','sp'),pl,...(more?[more]:[]),rm)}wrap.append(r);style();
+  }
+  renderStrats();
+}
+/* 「＋ 新增」打開的清單：內建的指標、指標庫、自己寫的指標（照分類排）。上面那格可以打字找。策略用到的指標不在這裡，在左邊「策略」那一區、各個策略底下 */
+let pickOpen=false;
+
+const PICKON=new Set(['指標']);   /* 清單裡哪幾類是打開的（只記在開著的頁面）。一開始只打開最上面兩類 */
+function renderPick(){
+  const box=$('#pick'),list=$('#picklist'),btn=$('#indadd');
+  box.hidden=!pickOpen;btn.setAttribute('aria-expanded',String(pickOpen));btn.textContent=pickOpen?'收起':'＋ 新增';
+  if(!pickOpen)return;
+  const q=$('#pickq').value.trim().toLowerCase(),hit=(...a)=>!q||a.some(t=>t.toLowerCase().includes(q)),top=list.scrollTop;
+  const item=(nm,sub,at,on,key,val)=>{
+    const b=el('button','pi');
+    b.append(el('span',null,nm));if(sub)b.append(el('span','c',sub));
+    b.append(el('small',null,on?'已在圖上':ATZH[pickA(at)||at]));
+    b.disabled=on;b.dataset[key]=val;return b;
+  };
+  /* 先把每一個放到它的分類底下（分類可以有好幾層），再一層一層畫出來 */
+  const root={kids:new Map(),rows:[],n:0},
+    put=(path,row)=>{let nd=root;nd.n++;
+      for(const seg of path){if(!nd.kids.has(seg))nd.kids.set(seg,{kids:new Map(),rows:[],n:0});nd=nd.kids.get(seg);
+        nd.n++}nd.rows.push(row)};
+  for(const[k,D]of Object.entries(IND))if(!D.off&&hit(D.nm,D.zh||'',D.info,D.cat))put(['指標',...D.cat.split('/')],item(D.nm,D.zh||'',D.at,!D.ps.length&&ST.inds.some(x=>x.k===k),'k',k));
+  for(const L of LIB){
+    if(LBY.get(L.key)!==L||!hit(L.nm,L.code,L.cat,L.e,L.info))continue;
+    const b=item(L.nm,L.ps.map(q=>q[0]+'='+q[1]).join(' '),L.at,!L.ps.length&&ST.inds.some(x=>x.k==='lib'&&x.f===L.key),'l',L.key);
+    b.title=(L.info?L.info+'\n':'')+L.e;
+    if(L.err){b.disabled=true;b.lastChild.textContent='公式有錯';b.title=L.err+'\n'+L.e}
+    put(['指標',...catPath(L.cat)],b);
+  }
+  CUS.forEach((c,i)=>{
+    if(!hit(c.def.nm,c.e,c.g||'自訂'))return;
+    const row=el('div','pr'),b=item(c.def.nm,c.e,c.def.at,ST.inds.some(x=>x.k==='cus'&&x.e===c.e),'c',i),ed=el('button',null,'改'),rm=el('button',null,'刪');
+    b.title=c.e;ed.dataset.ed=i;ed.title='把名稱、分類、公式放到下面去改';ed.setAttribute('aria-label','改 '+c.def.nm);
+    rm.dataset.del=i;rm.title='刪掉這個自訂指標（圖上的也拿掉）';rm.setAttribute('aria-label','刪掉 '+c.def.nm);
+    row.append(b,ed,rm);put(['指標',...(c.g?c.g.split('/'):['自訂'])],row);
+  });
+  const grow=(nd,path)=>{
+    const out=[...nd.rows];
+    for(const[name,kid]of nd.kids){
+      const pth=path?path+'/'+name:name,open=!!q||PICKON.has(pth),h=el('button','pg tg'),c=el('div','pc');
+      h.dataset.path=pth;h.setAttribute('aria-expanded',String(open));h.append(el('span',null,name),el('small',null,fmt(kid.n)));
+      c.hidden=!open;c.append(...grow(kid,pth));out.push(h,c);
+    }
+    return out;
+  };
+  const out=grow(root,'');
+  if(q&&!root.n)out.push(el('div','pn','沒有符合的指標。'));
+  list.replaceChildren(...out);list.scrollTop=top;
+  $('#cuslibrow').hidden=!CUS.length;if(!CUS.length)$('#cuslibmsg').hidden=true;
+  $('#cuscats').replaceChildren(...[...new Set([...Object.values(IND).filter(D=>!D.off).map(D=>D.cat),
+    ...LIB.map(L=>catPath(L.cat).join('/')),...CUS.map(c=>c.g)].filter(Boolean))].map(t=>{const o=el('option');
+    o.value=t;return o}));
+}
+/* 清單上面「加到」那一格：選了 K 線上或副圖，接下來加的都放那裡（標記除外）；沒選就照各自預設的。回傳要記在那一個上的 a（跟預設一樣就不用記） */
+const pickA=at=>{const v=$('#pickat').value;return at!=='mark'&&(v==='main'||v==='sub')&&v!==at?v:''};
+const subFull=()=>ST.inds.filter(isSub).length>=MAXSUB;
+$('#pickat').onchange=()=>{if(ST)renderPick()};
+/* 自訂指標：在清單最下面那格寫公式，選畫在哪，按「加入」。「改」是把舊的公式放回那格，改完再按一次 */
+let cusEdit=-1;
+function cusFormSync(){$('#cusok').textContent=cusEdit>=0?`改好了（${CUS[cusEdit].def.nm}）`:'加入';$('#cusno').hidden=cusEdit<0}
+const cusFill=c=>{$('#cusnm').value=c?c.n:'';$('#cusgp').value=c?c.g:'';$('#cusin').value=c?c.e:'';if(c)$('#cusat').value=String(c.a)};
+function addCus(i,form){   /* form：從下面那格剛寫好的，畫在哪照那格選的，不看清單上面的「加到」 */
+  const c=CUS[i];
+  if(!c||ST.inds.some(x=>x.k==='cus'&&x.e===c.e))return;
+  const a=form?'':pickA(c.def.at);
+  if((a||c.def.at)==='sub'&&subFull()){indErr(`副圖最多 ${MAXSUB} 格，先移除一個再加`);return}
+  if(ST.inds.length>=MAXIND){indErr(`圖上最多放 ${MAXIND} 個，先移除一些再加`);return}
+  ST.inds.push(mkInst('cus',[],undefined,c.e,undefined,a));indErr('');changed();
+}
+function cusApply(){
+  const t=cusText($('#cusin').value),a=$('#cusat').value==='0'?0:$('#cusat').value==='2'?2:1,at=CUS.findIndex(c=>c.e===t);
+  if(!t){indErr('自訂指標的公式：'+cusText.err);return}
+  const n=tidy($('#cusnm').value,20),gp=catPath($('#cusgp').value).join('/'),dup=n?CUS.findIndex(c=>c.n===n):-1;
+  if(/^自訂 \d+$/.test(n)){indErr('名稱不能叫「自訂 幾」，那是沒取名字時用的');return}
+  {const tw=libTwin(t,a);if(tw){indErr(`指標庫裡已經有一模一樣的「${tw.nm}」，直接從清單加就可以`);return}}
+  if(cusEdit>=0){   /* 改一個已有的：圖上的跟著換 */
+    const c=CUS[cusEdit];
+    if(at>=0&&at!==cusEdit){indErr(`公式跟「${CUS[at].def.nm}」一模一樣`);return}
+    if(dup>=0&&dup!==cusEdit){indErr(`已經有一個叫「${n}」的了`);return}
+    for(const x of ST.inds)if(x.k==='cus'&&x.e===c.e)x.e=t;
+    c.e=t;c.a=a;c.n=n;c.g=gp;cusEdit=-1;
+  }else if(at<0){
+    if(CUS.length>=MAXCUS){indErr(`自訂指標最多 ${MAXCUS} 個，先刪一個再加`);return}
+    if(dup>=0){indErr(`已經有一個叫「${n}」的了`);return}
+    CUS.push({e:t,a,n,g:gp});
+  }
+  cusFill(null);cusSync();cusFormSync();indErr('');
+  {const c=CUS.find(c=>c.e===t),path=['指標',...(c.g?c.g.split('/'):['自訂'])];path.forEach((_,i)=>PICKON.add(path.slice(0,i+1).join('/')))}   /* 把它所在的那一類打開，看得到剛加的 */
+  changed();
+  addCus(CUS.findIndex(c=>c.e===t),true);
+}
+function delCus(i){   /* 刪掉的公式放回下面那格，按錯了可以馬上加回來 */
+  const c=CUS[i];
+  if(!c)return;
+  ST.inds=ST.inds.filter(x=>!(x.k==='cus'&&x.e===c.e));CUS.splice(i,1);
+  cusEdit=-1;cusFill(c);
+  cusSync();cusFormSync();indErr('');changed();
+}
+/* 「指標庫.tsv」的內容：原本指標庫裡的照原樣，後面接上自己寫的（代號自動取 custom_1、2…，分類沒填的放「自訂」）。
+   網頁不能自己改資料夾裡的檔，所以是存出一個檔，由使用者放回去蓋掉原本的、重新產檔 */
+const ATFILE={main:'K線上',sub:'副圖',mark:'標記'};
+function libFile(){
+  const cell=t=>String(t).replace(/[\t\r\n]/g,' ').trim(),rows=[['代號','名稱','分類','畫在哪','公式','參數','說明']],used=new Set(LIB.map(L=>L.code));
+  for(const L of LIB)rows.push([L.code,L.nm,L.cat,ATFILE[L.at],L.e,L.ps.map(q=>q[0]+'='+q[1]).join(','),L.info]);
+  let k=1;
+  for(const c of CUS){let code;do code='custom_'+k++;while(used.has(code));used.add(code);rows.push([code,c.def.nm,c.g||'自訂',ATFILE[c.def.at],c.e,'',''])}
+  return rows.map(r=>r.map(cell).join('\t')).join('\n')+'\n';
+}
+$('#cuslib').onclick=()=>{
+  if(!ST||!CUS.length)return;
+  const a=document.createElement('a'),m=$('#cuslibmsg');
+  a.href=URL.createObjectURL(new Blob([libFile()],{type:'text/tab-separated-values'}));a.download='指標庫.tsv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3);
+  m.textContent=`存成「指標庫.tsv」了（原本的 ${fmt(LIB.length)} 個加上自己寫的 ${fmt(CUS.length)} 個）。把它放回 Magician 的資料夾、蓋掉原本的，重新產檔；之後它們就在指標庫的清單裡，瀏覽器裡的這幾個會自動收掉。`;m.hidden=false;
+};
+$('#cusok').onclick=()=>{if(ST)cusApply()};
+$('#cusno').onclick=()=>{cusEdit=-1;cusFill(null);cusFormSync();indErr('')};
+for(const id of['#cusin','#cusnm','#cusgp'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&ST){e.preventDefault();cusApply()}});
+$('#indadd').onclick=()=>{if(!ST)return;pickOpen=!pickOpen;if(!pickOpen)$('#pickq').value='';renderPick();if(pickOpen)$('#pickq').focus()};
+$('#pickq').addEventListener('input',()=>{$('#picklist').scrollTop=0;renderPick()});
+$('#pick').addEventListener('keydown',e=>{if(e.key==='Escape'){pickOpen=false;$('#pickq').value='';cusEdit=-1;cusFormSync();renderPick();$('#indadd').focus()}});
+$('#picklist').addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b||b.disabled)return;
+  if(b.dataset.path){PICKON.has(b.dataset.path)?PICKON.delete(b.dataset.path):PICKON.add(b.dataset.path);renderPick();
+    const again=[...document.querySelectorAll('#picklist button.tg')].find(x=>x.dataset.path===b.dataset.path);if(again)again.focus();return}
+  if(b.dataset.del)delCus(+b.dataset.del);
+  else if(b.dataset.ed){cusEdit=+b.dataset.ed;cusFill(CUS[cusEdit]);cusFormSync();indErr('');$('#cusin').focus()}
+  else if(b.dataset.k)addInd(b.dataset.k);
+  else if(b.dataset.l)addLib(b.dataset.l);
+  else if(b.dataset.c)addCus(+b.dataset.c);
+});
+const changed=()=>{save();renderInds();renderPick();layout();draw()};
+function addInd(k){
+  const D=IND[k],a=pickA(D.at);
+  if((a||D.at)==='sub'&&subFull()){indErr(`副圖最多 ${MAXSUB} 格，先移除一個再加`);return}
+  const p=D.add.find(q=>!ST.inds.some(y=>same(y,k,q)));
+  if(!p){indErr(`先把一條 ${D.nm} 改成別的數字，再加新的`);return}
+  if(ST.inds.length>=MAXIND){indErr(`圖上最多放 ${MAXIND} 個，先移除一些再加`);return}
+  ST.inds.push(mkInst(k,p,undefined,undefined,undefined,a));indErr('');changed();
+}
+function addLib(key){   /* 指標庫的：先用預設的數字加上去，數字在左邊改 */
+  const L=LBY.get(key);
+  if(!L||L.err)return;
+  const p=L.ps.map(q=>q[1]),a=pickA(L.at);
+  if((a||L.at)==='sub'&&subFull()){indErr(`副圖最多 ${MAXSUB} 格，先移除一個再加`);return}
+  if(ST.inds.some(y=>same(y,'lib',p,key))){indErr(L.ps.length?`圖上已經有一樣的「${L.nm}」了，先把那一個的數字改成別的再加`:'');return}
+  if(ST.inds.length>=MAXIND){indErr(`圖上最多放 ${MAXIND} 個，先移除一些再加`);return}
+  ST.inds.push(mkInst('lib',p,undefined,key,undefined,a));indErr('');changed();
+}
+function setAt(inst,at){   /* 左邊那一列換「畫在哪」 */
+  const D=defOf(inst,ST.sym),again=()=>{const s=document.querySelector(`#side select[data-act="at"][data-id="${inst.id}"]`);if(s)s.focus()};
+  if(!D||D.at==='mark'||(at!=='main'&&at!=='sub')||atOf(inst,ST.sym)===at)return;
+  if(at==='sub'&&subFull()){indErr(`副圖最多 ${MAXSUB} 格，先移除一個再換`);renderInds();again();return}
+  inst.a=at===D.at?'':at;indErr('');changed();again();
+}
+function removeInd(inst){ST.inds=ST.inds.filter(x=>x!==inst);indErr('');changed()}
+function moveInd(inst,dir){
+  const subs=ST.inds.filter(x=>isSub(x)&&!x.hd),other=subs[subs.indexOf(inst)+dir];
+  if(!other)return;
+  const i=ST.inds.indexOf(inst),j=ST.inds.indexOf(other);
+  ST.inds[i]=other;ST.inds[j]=inst;changed();
+}
+const indClick=e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const inst=ST.inds.find(x=>x.id===+b.dataset.id),act=b.dataset.act;
+  if(!inst)return;
+  if(act==='rm'){MSOPEN.delete(inst.id);removeInd(inst)}
+  else if(act==='hide'){inst.hd=inst.hd?0:1;changed();const again=document.querySelector(`#side button[data-act="hide"][data-id="${inst.id}"]`);if(again)again.focus()}
+  else if(act==='look'){MSOPEN.has(inst.id)?MSOPEN.delete(inst.id):MSOPEN.add(inst.id);renderInds();
+    const again=document.querySelector(`#side button[data-act="look"][data-id="${inst.id}"]`);if(again)again.focus()}
+  else if(act==='col'){inst.m=mstyle({...inst.m,c:+b.dataset.c});markChanged(inst,'col',b.dataset.c)}
+};
+function markChanged(inst,act,val){   /* 改了標記的樣子：存起來、重畫，焦點留在剛剛按的那一個上 */
+  save();renderInds();headKey=null;draw();
+  const again=document.querySelector(`#side [data-act="${act}"][data-id="${inst.id}"]`+(act==='col'?`[data-c="${val}"]`:''));if(again)again.focus();
+}
+/* 改指標的數字：整列都合理才套用，不合理就留著讓人繼續改（標黃框，原因記在這一列上） */
+function tryRow(row){
+  const inp=row.querySelector('input'),x=inp&&ST.inds.find(y=>y.id===+inp.dataset.id);
+  if(!x)return false;
+  const lib=x.k==='lib'?LBY.get(x.f):null;
+  const p=[...row.querySelectorAll('input')].map(i=>{const t=half(i.value);return(lib?/^\d{1,7}(\.\d{1,4})?$/:/^\d{1,5}$/).test(t)?+t:NaN});
+  const bad=(lib?checkLib(lib,p):checkParams(x.k,p))||(ST.inds.some(y=>y!==x&&same(y,x.k,p,x.f))?'圖上已經有一樣的了':'');
+  row.classList.toggle('bad',!!bad);row.dataset.err=bad;
+  if(bad||same(x,x.k,p,x.f))return false;
+  x.p=p;document.querySelector(`#side button[data-act="rm"][data-id="${x.id}"]`).setAttribute('aria-label','移除 '+defOf(x,ST.sym).lab(p));
+  return true;
+}
+function editInd(inp){
+  const row=inp.closest('.ii');
+  if(!row)return;
+  let did=tryRow(row);
+  for(let pass=0;pass<2;pass++)for(const r of document.querySelectorAll('#side .ii.bad'))if(r!==row&&tryRow(r))did=true;   /* 這列改好後，別列原本卡住的可能也可以套用了 */
+  const left=row.classList.contains('bad')?row:document.querySelector('#side .ii.bad');
+  indErr(left?left.dataset.err:'');
+  if(did){save();headKey=null;draw()}
+}
+const indChange=e=>{
+  if(e.target.tagName==='INPUT'){editInd(e.target);return}
+  const t=e.target,inst=t.tagName==='SELECT'?ST.inds.find(x=>x.id===+t.dataset.id):null;
+  if(!inst)return;
+  if(t.dataset.act==='at'){setAt(inst,t.value);return}
+  {const a=t.dataset.act,v=+t.value;inst.m=mstyle(a==='shape'?{...inst.m,s:v}:a==='side'?{...inst.m,u:v}:{...inst.m,z:v});markChanged(inst,a)}
+};
+for(const w of[$('#inds'),$('#stlist')]){   /* 指標、策略兩區的列是同一種，事件也同一組 */
+  w.addEventListener('click',indClick);w.addEventListener('change',indChange);
+  w.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();editInd(e.target)}});
+}
+
+/* ================= 回測：進出場條件由 agent 交進來（產檔時放進來的策略，或對話那邊呼叫 runBT()），畫面上沒有填條件的地方；圖上標進出，績效報告是另外開的一個視窗 ================= */
+const BTSPLIT=.7;   /* 樣本內外預設怎麼分：交易日的前七成是樣本內 */
+function runBT(dir,a,b){   /* 只做一邊。dir：1 做多、-1 做空；a、b：進場、出場條件的字串。跑不了就回一句原因，跑完回空字串 */
+  const ein=cusText(a);
+  if(!ein)return'進場條件：'+cusText.err;
+  const eout=cusText(b,true);
+  if(!eout)return'出場條件：'+cusText.err;
+  return btRun(dir<0?{L:'',XL:'',S:ein,XS:eout}:{L:ein,XL:eout,S:'',XS:''});
+}
+/* G：{L 做多進場, XL 多單出場, S 做空進場, XS 空單出場}，都是 cusText() 整理過的字串，沒做的那一邊兩格都空。quiet：只標在圖上，不打開報告。nm：策略的名稱（有給＝這是策略檔標出來的，BT.st＝1） */
+function btCalc(G,nm){   /* 算一個策略在現在這張圖上的結果；跑不了回一句原因 */
+  if(!S||!S.n||S.sym!==ST.sym)return'現在沒有圖可以回測';
+  const tr=t=>CTREE.get(t),ev=t=>indEval(tr(t),S),dir=G.L&&G.S?0:G.L?1:-1;
+  const pf=t=>indHasEp(tr(t))?indPoint(tr(t),S):null,pp=a=>(a||[]).map(x=>({q:x.q,f:indPoint(tr(x.e),S)}));   /* 有 ENTRY 的出場條件、分批出場：一根一根照進場價算 */
+  const last=G.day?sessLast(S):null,lots=G.q||1;
+  const T=dir?backtest(S,ev(dir>0?G.L:G.S),ev(dir>0?G.XL:G.XS),dir,null,null,last,{lots,ef:pf(dir>0?G.XL:G.XS),parts:pp(dir>0?G.PL:G.PS)})
+    :backtest(S,ev(G.L),ev(G.XL),1,ev(G.S),ev(G.XS),last,{lots,ef:pf(G.XL),parts:pp(G.PL),ef2:pf(G.XS),parts2:pp(G.PS)});
+  let zero=false;
+  for(const t of T){
+    const cc=[0,0];
+    for(let q=0;q<2;q++){
+      const r=costAt(q?t.xi:t.ei,q?t.xp:t.ep);   /* 「價」用這一邊的成交價 */
+      if(r.err)return'成本算不出來：'+r.err;
+      if(r.none)zero=true;else cc[q]=r.v;
+    }
+    t.c0=t.q*cc[0];t.c1=t.q*cc[1];t.cost=t.c0+t.c1;t.net=t.pts-t.cost;t.bars=t.xi-t.ei+(t.why==='sig'?0:1);   /* 成本是每一口的，乘上這一筆的口數 */
+  }
+  const fine=S.kind!=='m'&&S.tf!=='D',Cv=btCurve(S,T),D=fine?btDaysFine(S,T,S.B,SES):btDays(S,T,Cv);   /* 一根超過一天的：每日損益用 1 分 K 一天一天算 */
+  const P=PBY.get(S.sym);
+  const how=(dir?`${dir>0?'做多':'做空'}・進場 ${dir>0?G.L:G.S}・出場 ${dir>0?G.XL:G.XS}`:`做多：進場 ${G.L}、出場 ${G.XL}・做空：進場 ${G.S}、出場 ${G.XS}`)+gMore(G).map(x=>'・'+x).join('')+(G.day?'・當沖（收盤前出場，不留倉）':'');
+  return{S,G,dir,st:nm?1:0,how,T,R:btStats(T),zero,pv:P.pv,C:Cv,D,sp:Math.min(D.length,Math.ceil(D.length*BTSPLIT)),
+    desc:btWhere(P)+`・${nm?nm+'・':''}${how}・`+(zero?'手續費、稅都沒填，成本當 0 算':costNote(null))};
+}
+const btWhere=P=>`${P.name}・${tfName(S.tf)}`+(ST.win?`・時段 ${hm0(ST.win[0])}～${hm0(ST.win[1])}`:'')+(ST.rng?`・日期 ${rngTxt(ST.rng)}`:'');
+/* 綜合：圖上打勾的策略有兩個以上時，績效報告是它們合起來的——各做各的、損益相加（「多策略勾選，損益相加，績效報告要綜合」）。
+   list：[{r 那個策略的結果, nm 名稱, sid 短碼}]，照圖上的先後。回傳的形狀跟一個策略的結果一樣（報告用同一套算法），多了 multi；
+   每一筆多記 sx（第幾個策略）、sk（它在那個策略裡是第幾筆，也就是圖上箭頭旁邊的編號減一）。keep：上一份綜合（同一批策略就沿用樣本內外的分界） */
+function btMerge(list,keep){
+  const S0=list[0].r.S,T=[];
+  list.forEach((x,sx)=>x.r.T.forEach((t,sk)=>T.push({...t,sx,sk})));
+  T.sort((a,b)=>a.ei-b.ei||a.sx-b.sx||a.sk-b.sk);
+  const fine=S0.kind!=='m'&&S0.tf!=='D',Cv=btCurve(S0,T),D=fine?btDaysFine(S0,T,S0.B,SES):btDays(S0,T,Cv),P=PBY.get(S0.sym),zero=list.some(x=>x.r.zero);
+  const key=list.map(x=>x.sid).join(),same=keep&&keep.S===S0&&keep.key===key&&keep.D.length===D.length;
+  return{S:S0,G:{},dir:0,st:1,T,R:btStats([...T].sort((a,b)=>a.xi-b.xi||a.ei-b.ei||a.sx-b.sx||a.sk-b.sk)),zero,pv:P.pv,C:Cv,D,key,   /* 最大回落（只算出場後）、最多連賠：照出場的先後 */
+    sp:same?keep.sp:Math.min(D.length,Math.ceil(D.length*BTSPLIT)),multi:list.map(x=>({nm:x.nm,sid:x.sid,how:x.r.how})),
+    desc:btWhere(P)+`・綜合 ${list.length} 個策略（各做各的，損益相加）：${list.map(x=>x.nm).join('、')}・`+(zero?'手續費、稅都沒填，成本當 0 算':costNote(null))};
+}
+let BTALL=null;   /* 綜合的結果；圖上打勾的策略不到兩個時是 null */
+const repBT=()=>BTALL&&BT&&BTALL.S===BT.S?BTALL:BT;   /* 績效報告看的是哪一份 */
+function btRun(G,quiet,nm,s,hold){   /* s：這是哪一個策略的（有給就記著它的短碼與顏色）；hold：先不碰報告視窗（markStrat() 還要算綜合，算完自己叫） */
+  const r=btCalc(G,nm);
+  if(typeof r==='string')return r;
+  if(s){r.sid=s.id;r.col=stCol(s)}
+  BT=r;if(!hold)BTALL=null;headKey=null;renderRep();draw();
+  if(!hold)openRepWin(quiet);   /* 另外開的報告視窗：quiet＝開著才換成這一次的結果，沒開就不動；不是 quiet＝沒開就打開 */
+  return'';
+}
+const INDDASH=[6,4],OWNDASH=[2,3];
+function clearBT(){BT=null;BTALL=null;BTM.clear();headKey=null;renderRep();draw();if(REPWIN&&!REPWIN.closed)REPWIN.close()}
+/* 策略：agent 交進來的進出場條件（產檔時從「策略.tsv」放進 meta 的 strat）。畫面上沒有另外一塊列它（對話那一欄不准加東西）：
+   圖上標進出、策略用到的指標畫在圖上（左邊「策略」那一區）、說明框寫進出點位。績效報告是另外開的一個視窗（上排的「績效報告」鈕），由 btRun() 不帶 quiet 時打開。
+   出場條件一定要寫（有做的那一邊）；要反手就把另一邊的進場條件也寫進出場條件。*/
+/* 可以有很多個策略（「策略也要跟指標一樣可以新增很多策略到 K 線圖上」）。
+   STRATS：檔案裡（或桌面外殼交進來的）全部策略 [{id 短碼, nm 名稱, G 條件, ops 條件裡拿來比的那幾項的公式}]；有錯的那一個不收，原因在 STRATERR。
+   哪幾個在左邊「策略」那一區：不在 ST.so（使用者按 × 移除的那幾個的短碼）裡的（inStrats()）。
+   哪幾個在圖上畫進出：在那一區、而且前面有打勾的（onStrats()；取消打勾的短碼記在 ST.sh）——「要變成可以核取，這樣如果想同時看兩隻策略在圖上的進出點就可以一起選，也可以拿掉其中的核取只看單隻」。取消打勾只是不畫進出，它用到的指標不動。
+   STRAT：現在「看的那一個」——績效報告、箭頭旁邊的編號、說明框的進出點位都是它的（ST.sa；沒選就是圖上第一個）。
+   BT 是 STRAT 的結果；BTM 是圖上其他策略的結果（短碼 → 結果），只畫箭頭與細線、不寫編號。
+   STX：圖上會用到的指標（條件裡拿來比的那幾項）的公式；STI：公式 → 跟指標一樣的那一包 */
+let STRATS=[],STRAT=null,STRATERR='',stPickOpen=false;
+const STX=[],STI=new Map(),BTM=new Map(),MAXSTRAT=200,SKEYS=['L','XL','S','XS'];
+const SCOL=['#ffffff','#4fc3f7','#ce93d8','#ffb74d','#aed581','#f48fb1','#80cbc4','#fff176'];   /* 一個策略一個顏色（照檔案裡的先後）；第一個是白的 */
+const stCol=s=>SCOL[Math.max(0,STRATS.indexOf(s))%SCOL.length];
+const stIn=s=>!ST.so.includes(s.id),inStrats=()=>STRATS.filter(stIn);
+const stOn=s=>stIn(s)&&!ST.sh.includes(s.id),onStrats=()=>STRATS.filter(stOn);
+const stratOff=()=>STRATS.length>0&&!inStrats().length;   /* 有策略，但全部都從圖上拿掉了 */
+/* 口數、分批出場寫成幾句字（報告的標題、策略那一列的說明、附給 agent 的那一段都用它） */
+const gMore=G=>[...(G.q>1?[`一次進 ${G.q} 口`]:[]),...(G.PL||[]).map(x=>`多單分批出場 ${x.q} 口：${x.e}`),...(G.PS||[]).map(x=>`空單分批出場 ${x.q} 口：${x.e}`)];
+const MAXLOTS=9999,MAXPART=20;   /* 一次最多進幾口；一邊最多幾條分批出場 */
+const stratDesc=s=>(s.G.L?`做多：進場 ${s.G.L}、出場 ${s.G.XL}`:'')+(s.G.L&&s.G.S?'\n':'')+(s.G.S?`做空：進場 ${s.G.S}、出場 ${s.G.XS}`:'')+
+  gMore(s.G).map(x=>'\n'+x).join('')+(s.G.day?'\n當沖：每一盤收盤前一根 K 棒的時刻一定出場，不留倉':'');
+function stratOne(m){   /* 檢查一個策略：回 {nm, G}；不對就回一句原因 */
+  if(!m||typeof m!=='object')return'格式不對';
+  const G={L:'',XL:'',S:'',XS:''},NM={L:'做多',XL:'多單出場',S:'做空',XS:'空單出場'},raw=k=>typeof m[k]==='string'?m[k].trim():'';
+  for(const k of['L','S','XL','XS']){
+    const side=k.length>1?k[1]:k;
+    if(!raw(side))continue;   /* 沒做的那一邊：出場寫了也不管 */
+    if(raw(k)){G[k]=cusText(raw(k),k.length>1);if(!G[k])return`「${NM[k]}」的條件：${cusText.err}`}   /* 出場條件才能用 ENTRY */
+    else return`有寫「${NM[side]}」就要寫「${NM[k]}」：出場條件要自己寫，不會自動用另一邊的進場條件出場`;   /* 出場條件一定要使用者寫，不能沒寫就當成反手 */
+  }
+  if(!G.L&&!G.S)return'「做多」「做空」至少要寫一個';
+  {const v=m.q==null?'':String(m.q).trim();   /* 「口數」：一次進幾口，沒寫是 1 */
+   if(v){const x=/^(\d{1,4})口?$/.exec(costNorm(v));if(!x||+x[1]<1||+x[1]>MAXLOTS)return`「口數」要寫 1～${MAXLOTS} 的整數`;if(+x[1]>1)G.q=+x[1]}}
+  for(const[k,side,nm]of[['PL','L','多單分批出場'],['PS','S','空單分批出場']]){   /* 分批出場：「幾口 條件」，可以寫好幾列 */
+    const v=m[k.toLowerCase()],a=Array.isArray(v)?v:typeof v==='string'&&v.trim()?[v]:[];
+    if(!a.length)continue;
+    if(!G[side])continue;
+    if(!G.q)return`「${nm}」要先寫「口數」，而且要 2 口以上才能分批出場`;
+    if(a.length>MAXPART)return`「${nm}」最多 ${MAXPART} 列`;
+    G[k]=[];
+    for(const one of a){
+      const x=typeof one==='string'?/^\s*(\d{1,4})\s*(?:口\s*[:：,，]?|[:：,，\t])\s*(.+?)\s*$/.exec(one.replace(/`t|\\t/g,'\t').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))):null;
+      if(!x)return`「${nm}」要寫成「幾口、空一格、條件」，例如：1口 C>=ENTRY+50`;
+      const q=+x[1],e=cusText(x[2],true);
+      if(!(q>=1&&q<G.q))return`「${nm}」的口數要比「口數」（${G.q} 口）少；要全部出場就寫在「${NM['X'+side]}」`;
+      if(!e)return`「${nm}」的條件：${cusText.err}`;
+      G[k].push({q,e});
+    }
+  }
+  {const d=m.day===true?'是':typeof m.day==='string'?m.day.trim():'';   /* 「當沖」：是＝每一盤收盤前一定出場、不留倉 */
+   if(/^(是|要|Y|YES|TRUE|1)$/i.test(d))G.day=true;
+   else if(d&&!/^(否|不|不要|N|NO|FALSE|0)$/i.test(d))return'「當沖」後面寫「是」或「否」'}
+  return{nm:tidy(m.nm,60)||'沒取名字',cat:catPath(typeof m.cat==='string'?m.cat:'').join('/'),G};
+}
+function setStrats(list){   /* 換一整批策略：一開始從檔案裡讀；在桌面外殼裡，agent 改了策略檔也走這裡 */
+  STRATS=[];STX.length=0;STI.clear();
+  const errs=[],names=new Set();
+  (Array.isArray(list)?list:[]).slice(0,MAXSTRAT).forEach((m,i)=>{
+    const r=stratOne(m);
+    if(typeof r==='string'){errs.push(`第 ${i+1} 個${m&&typeof m.nm==='string'&&m.nm.trim()?'「'+tidy(m.nm,60)+'」':''}：${r}`);return}
+    let nm=r.nm;for(let k=2;names.has(nm);k++)nm=r.nm+' '+k;names.add(nm);   /* 名稱一樣的後面加 2、3… */
+    const s={id:fnv('so:'+nm+'|'+SKEYS.map(k=>r.G[k]).join('|')+(r.G.day?'|day':'')+gMore(r.G).map(x=>'|'+x).join('')),nm,cat:r.cat,G:r.G,ops:[]};
+    for(const c of[...SKEYS.map(k=>s.G[k]),...(s.G.PL||[]).map(x=>x.e),...(s.G.PS||[]).map(x=>x.e)])if(c)for(const x of indOperands(CTREE.get(c))){
+      if(indHasEp(x))continue;   /* 跟進場價比的那一項不是指標，不畫 */
+      const e=cusText(indStr(x));
+      if(!e||s.ops.includes(e))continue;
+      if(!STI.has(e)){
+        if(STX.length>=24)continue;
+        const at=Math.abs(indPriceW(CTREE.get(e))-1)<=.2?'main':'sub';   /* 跟價格同一個尺度的畫在 K 線上，其他的放副圖；左邊那一列可以再換 */
+        STX.push(e);STI.set(e,{nm:e,info:'策略用到的指標',at,ps:[],lab:()=>e,note:e,calc:S=>fOut(at,e,indEval(CTREE.get(e),S))});
+      }
+      s.ops.push(e);
+    }
+    STRATS.push(s);
+  });
+  STRATERR=errs.join('；');
+}
+function readStrat(){
+  if(META&&typeof META.stratText==='string'){   /* 桌面外殼：工作區的策略檔原文（一打開就是使用者自己的策略，上次打勾的樣子才接得回來） */
+    try{setStrats(parseStratText(META.stratText))}catch(e){STRATERR=String(e&&e.message||e)}
+    return;
+  }
+  const m=META&&(Array.isArray(META.strats)?META.strats:META.strat&&typeof META.strat==='object'?[META.strat]:null);if(m)setStrats(m);
+}
+/* 「策略.tsv」的字 → [{nm, L, XL, S, XS}]（跟 產檔.py 同一套規則：每一個策略從「名稱」那一列開始）；格式不對就丟出一句原因 */
+function parseStratText(text){
+  const KEY={'名稱':'nm','分類':'cat','做多':'L','多單出場':'XL','做空':'S','空單出場':'XS','當沖':'day','口數':'q','多單分批出場':'pl','空單分批出場':'ps'},out=[];let cur=null;
+  const names=Object.keys(KEY).join('|'),fixTab=new RegExp('^(\\s*(?:'+names+'))(?:`t|\\\\t)'),bySpace=new RegExp('^\\s*('+names+')\\s+(.*?)\\s*$');
+  String(text).replace(/^\uFEFF/,'').split(/\r?\n/).forEach((line,i)=>{
+    if(!line.trim()||line.trimStart().startsWith('#'))return;
+    line=line.replace(fixTab,'$1\t');   /* agent 有時會把 tab 寫成字面上的「`t」或「\t」（實測遇過）：當成 tab */
+    const m=/^\s*(\S+?)\s*\t\s*(.*?)\s*$/.exec(line)||bySpace.exec(line),k=m&&Object.hasOwn(KEY,m[1])?KEY[m[1]]:'';
+    if(!k||!m[2])throw new Error(`第 ${i+1} 列要是「項目、tab、內容」，項目是 ${Object.keys(KEY).join('、')} 其中一個`);
+    if(!cur||k==='nm'){cur={};out.push(cur)}
+    if(k==='pl'||k==='ps'){(cur[k]||(cur[k]=[])).push(m[2].slice(0,CUSLEN+20));return}   /* 分批出場可以寫好幾列 */
+    if(k in cur)throw new Error(`第 ${i+1} 列：「${m[1]}」重複了。要寫另一個策略，先寫一列「名稱」`);
+    cur[k]=m[2].slice(0,CUSLEN+20);
+  });
+  return out;
+}
+/* 沒看過的策略要不要打勾。一打開時（check 是 false）先不打勾：第一次打開是純 K 線圖，之後照上次關掉時的樣子；
+   開著的時候才交進來的（agent 剛寫好、剛改過的，check 是 true）直接畫在圖上。看過的記在 ST.sk */
+function stratSeen(check){
+  if(!STRATS.length)return;
+  for(const s of STRATS){
+    if(ST.sk.includes(s.id))continue;
+    ST.sk.push(s.id);
+    if(!check&&!ST.sh.includes(s.id)&&!ST.so.includes(s.id))ST.sh.push(s.id);
+  }
+  const ids=new Set(STRATS.map(s=>s.id));ST.sk=ST.sk.filter(id=>ids.has(id));
+}
+function pickActive(){const on=onStrats();STRAT=on.find(s=>s.id===ST.sa)||on[0]||null}
+/* 上排的「清策略／標策略」：圖上的策略全部清掉、全部標回來。一個一個加、移除在左邊「策略」那一區 */
+function renderStBtn(){
+  const b=$('#stbtn');b.hidden=!STRATS.length;
+  if(!STRATS.length)return;
+  const off=!onStrats().length;   /* 圖上一個策略都沒有畫（全部移除了，或都沒打勾） */
+  b.textContent=off?'標策略':'清策略';
+  b.title=off?'把策略全部標回圖上':'把圖上的策略全部清掉：進出的箭頭與連線、策略自己加上去的指標。條件還在，要再看就按同一顆鈕（那時候寫「標策略」），或從左邊「策略」的「＋ 新增」一個一個加';
+}
+function stratPrune(){   /* 不在圖上的策略：它的指標從圖上拿掉、「自動放過一次」的記錄也忘掉（之後加回來會一起放回圖上）；已經不存在的策略，移除的記錄也不留 */
+  const use=new Set(inStrats().flatMap(s=>s.ops)),codes=new Set([...use].map(e=>fnv('st:'+e))),ids=new Set(STRATS.map(s=>s.id));
+  ST.inds=ST.inds.filter(x=>x.k!=='st'||use.has(x.e));ST.sx=ST.sx.filter(f=>codes.has(f));
+  if(STRATS.length){ST.so=ST.so.filter(id=>ids.has(id));ST.sh=ST.sh.filter(id=>ids.has(id)&&!ST.so.includes(id))}
+}
+function stratSync(){   /* 圖上有哪幾個策略變了（加、移除、全部清掉、換了一批）：指標跟著整理，重標 */
+  stratPrune();stratInds();pickActive();changed();renderStBtn();
+  if(STRAT)markStrat();else clearBT();
+}
+function toggleStrat(){
+  if(!STRATS.length)return;
+  if(!onStrats().length){ST.so=[];ST.sh=[]}else ST.so=STRATS.map(s=>s.id);
+  stratSync();
+}
+function stratInds(){   /* 策略用到的指標：每一個只自動放到圖上一次（記在 ST.sx）。之後使用者移除了就不再自己加回來，要再看按策略底下那一列的「畫」。回傳有沒有新記下來的 */
+  let did=false;
+  for(const e of new Set(onStrats().flatMap(s=>s.ops))){   /* 打了勾的才放；沒打勾過的策略不會把指標帶到圖上 */
+    const f=fnv('st:'+e);
+    if(ST.sx.includes(f))continue;
+    ST.sx.push(f);did=true;
+    if(ST.inds.some(x=>x.k==='st'&&x.e===e))continue;
+    const m=/^(SMA|EMA)\(C,(\d+)\)$/.exec(e);
+    if(m&&ST.inds.some(x=>x.k===(m[1]==='SMA'?'ma':'ema')&&x.p[0]===+m[2]&&!x.hd&&isMain(x)))continue;   /* 圖上已經畫著同一條均線：不重複加 */
+    const inst=mkInst('st',[],undefined,f);
+    if(inst&&ST.inds.length<MAXIND&&(!subOf(inst,ST.sym)||ST.inds.filter(y=>subOf(y,ST.sym)).length<MAXSUB))ST.inds.push(inst);
+  }
+  if(ST.sx.length>60)ST.sx=ST.sx.slice(-60);
+  return did;
+}
+function addStrat(f){   /* 把策略用到的指標畫到圖上（策略底下那一列的「畫」） */
+  const e=STX.find(e=>fnv('st:'+e)===f);
+  if(!e||ST.inds.some(x=>x.k==='st'&&x.e===e))return;
+  const a=pickA(STI.get(e).at);
+  if((a||STI.get(e).at)==='sub'&&subFull()){indErr(`副圖最多 ${MAXSUB} 格，先移除一個再加`);return}
+  if(ST.inds.length>=MAXIND){indErr(`圖上最多放 ${MAXIND} 個，先移除一些再加`);return}
+  ST.inds.push(mkInst('st',[],undefined,f,undefined,a));indErr('');changed();
+}
+function markStrat(){   /* 換了圖（或圖上的策略變了）：把每一個策略的進出標在這張圖上（不打開報告） */
+  const keep=BTALL;BTALL=null;BTM.clear();pickActive();
+  if(!STRAT||!S||!S.n||S.sym!==ST.sym)return;
+  for(const s of onStrats()){if(s===STRAT)continue;const r=btCalc(s.G,s.nm);if(typeof r!=='string'){r.sid=s.id;r.col=stCol(s);BTM.set(s.id,r)}}
+  const err=btRun(STRAT.G,true,STRAT.nm,STRAT,true);
+  if(!err&&BTM.size){const list=onStrats().map(s=>({r:s===STRAT?BT:BTM.get(s.id),nm:s.nm,sid:s.id})).filter(x=>x.r);if(list.length>1)BTALL=btMerge(list,keep)}
+  if(!err)openRepWin(true);
+  if(err)barMsg(`策略「${STRAT.nm}」跑不出來：${err}`);
+  else if(STRAT.G.day&&S.kind!=='m')barMsg(`「${STRAT.nm}」是當沖策略：請用分鐘 K 看（日 K 以上一根就是一盤，不會有進出）`);
+}
+/* 左邊「策略」那一區，跟指標一樣有母子階層：
+   圖上的策略一個一列（母：顏色、名稱、移除），它用到的指標排在它底下（子；一個指標只列在第一個用到它的策略底下）。
+   子那一列有畫在圖上的，就是跟指標那一區一樣的一列（renderInds() 做好放在 STROW）；沒有另外畫的寫原因，可以按「畫」加上去。
+   「＋ 新增」打開的清單也分層：策略 → 分類（策略檔的「分類」，用 / 分層）→ 策略；挑了就加到圖上 */
+const STPICKON=new Set(['策略']);
+function renderStrats(){
+  const cap=$('#stcap'),list=$('#stlist'),pick=$('#stpick'),btn=$('#stadd'),on=inStrats(),nOn=onStrats().length;
+  cap.hidden=!STRATS.length;if(!STRATS.length)stPickOpen=false;
+  pick.hidden=!stPickOpen;btn.setAttribute('aria-expanded',String(stPickOpen));btn.textContent=stPickOpen?'收起':'＋ 新增';
+  list.replaceChildren();
+  if(STRATS.length&&!on.length)list.append(el('div','pn','圖上現在沒有策略，按「＋ 新增」挑。'));
+  const shown=new Set();
+  for(const s of on){
+    const act=s===STRAT,ck=stOn(s),r=el('div','ii sr'+(act?' act':'')+(ck?'':' off')),dot=el('button','ck',ck?'✓':''),nm=el('button','snm',s.nm),rm=el('button',null,'×');
+    dot.style.setProperty('--c',stCol(s));dot.setAttribute('role','checkbox');dot.setAttribute('aria-checked',String(ck));dot.dataset.sck=s.id;
+    dot.setAttribute('aria-label','在圖上畫 '+s.nm+' 的進出');dot.title=ck?'打勾＝圖上有畫這個策略的進出。點一下取消，先不畫它（可以只看別的策略）':'沒有打勾＝圖上先不畫這個策略的進出。點一下打勾，畫回來';
+    nm.dataset.sa=s.id;nm.title=(act?'箭頭旁邊的編號現在是這個策略的；績效報告也是（打勾兩個以上時，報告是打勾的那幾個合起來的）。':ck?'點一下：箭頭旁邊的編號換成這個策略（只打勾一個時，績效報告也是它的）。':'沒有打勾，圖上沒有畫它的進出；先把前面打勾。')+'\n'+stratDesc(s);
+    rm.dataset.srm=s.id;rm.title='從圖上移除這個策略（條件還在，要再看從「＋ 新增」加回來）';rm.setAttribute('aria-label','移除 '+s.nm);
+    r.append(dot,nm,...(s.G.day?[el('small',null,'當沖')]:[]),...(act&&nOn>1?[el('small',null,'編號')]:[]),el('span','sp'),rm);list.append(r);
+    const kids=el('div','kid');
+    for(const e of s.ops){
+      if(shown.has(e))continue;
+      shown.add(e);
+      if(STROW.has(e)){kids.append(STROW.get(e));continue}
+      const m=/^(SMA|EMA)\((?:C|CLOSE),(\d+)\)$/.exec(e),dup=m&&ST.inds.some(x=>x.k===(m[1]==='SMA'?'ma':'ema')&&x.p[0]===+m[2]&&isMain(x));
+      const k=el('div','ii kd'),b=el('button',null,'畫');
+      b.dataset.sdraw=fnv('st:'+e);b.title='把這一條畫到圖上';b.setAttribute('aria-label','把 '+e+' 畫到圖上');
+      k.title='策略用到的指標：'+e;k.append(el('span','inm',e),el('small',null,dup?'上面已經有一樣的線':'沒有畫'),el('span','sp'),b);kids.append(k);
+    }
+    if(kids.childNodes.length)list.append(kids);
+  }
+  if(!stPickOpen)return;
+  const root={kids:new Map(),rows:[],n:0},
+    put=(path,row)=>{let nd=root;nd.n++;
+      for(const seg of path){if(!nd.kids.has(seg))nd.kids.set(seg,{kids:new Map(),rows:[],n:0});nd=nd.kids.get(seg);
+        nd.n++}nd.rows.push(row)};
+  for(const s of STRATS){
+    const b=el('button','pi');b.append(el('span',null,s.nm),el('small',null,stIn(s)?'已經加了':'加到圖上'));
+    b.disabled=stIn(s);b.dataset.sadd=s.id;b.title=stratDesc(s);put(['策略',...(s.cat?s.cat.split('/'):[])],b);
+  }
+  const grow=(nd,path)=>{
+    const out=[...nd.rows];
+    for(const[name,kid]of nd.kids){
+      const pth=path?path+'/'+name:name,open=STPICKON.has(pth),h=el('button','pg tg'),c=el('div','pc');
+      h.dataset.path=pth;h.setAttribute('aria-expanded',String(open));h.append(el('span',null,name),el('small',null,fmt(kid.n)));
+      c.hidden=!open;c.append(...grow(kid,pth));out.push(h,c);
+    }
+    return out;
+  };
+  pick.replaceChildren(...grow(root,''),el('div','pn','新的策略：跟右邊的 agent 討論，或寫進「策略.tsv」。'));
+}
+$('#stadd').onclick=()=>{stPickOpen=!stPickOpen;renderStrats()};
+$('#stpick').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!ST)return;
+  if(b.dataset.path){STPICKON.has(b.dataset.path)?STPICKON.delete(b.dataset.path):STPICKON.add(b.dataset.path);renderStrats();
+    const again=[...document.querySelectorAll('#stpick button.tg')].find(x=>x.dataset.path===b.dataset.path);if(again)again.focus();return}
+  if(b.dataset.sadd){ST.so=ST.so.filter(id=>id!==b.dataset.sadd);stratSync()}
+});
+$('#stlist').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!ST)return;
+  if(b.dataset.sck){
+    const id=b.dataset.sck;ST.sh=ST.sh.includes(id)?ST.sh.filter(x=>x!==id):[...ST.sh,id];stratSync();
+    const again=[...document.querySelectorAll('#stlist button.ck')].find(x=>x.dataset.sck===id);if(again)again.focus();
+  }
+  else if(b.dataset.srm){if(!ST.so.includes(b.dataset.srm))ST.so.push(b.dataset.srm);if(ST.sa===b.dataset.srm)ST.sa='';stratSync()}
+  else if(b.dataset.sdraw)addStrat(b.dataset.sdraw);
+  else if(b.dataset.sa&&(!STRAT||STRAT.id!==b.dataset.sa)&&onStrats().some(s=>s.id===b.dataset.sa)){ST.sa=b.dataset.sa;save();markStrat();renderStrats()}
+});
+const tWhen=i=>S.kind==='m'?calFull(S.t[i])+' '+hm(S.t[i]):S.d1[i]===S.d0[i]?dFull(S.d0[i]):dFull(S.d0[i])+'～'+dOf(S.d1[i]);
+/* 報告裡的每一張表（畫面上的、存成檔案的都用這一份）。一格是字串，或 [字串, 'up'／'dn'] */
+function repData(){
+  const B=repBT(),R=B.R,T=B.T,D=B.D,n=D.length,sp=B.sp,A=btSpan(T,B.C,D,0,n),I=btSpan(T,B.C,D,0,sp),O=btSpan(T,B.C,D,sp,n);
+  const money=x=>B.pv&&x===x?sg(Math.round(x*B.pv)):'—',pct=x=>x===x?fmt(x*100,1)+'%':'—',two=x=>x===x?fmt(x,2):'—',ud=x=>x>0?'up':x<0?'dn':'',sh=x=>x===x?(x<0?'−':'')+fmt(Math.abs(x),2):'—';
+  const ml=B.multi?'淨損益（金額）':`淨損益（${B.G.q>1?B.G.q+' 口':'一口'}，金額）`;   /* 金額＝點數×一點多少錢；點數已經是每一口加起來的 */
+  const stats=[['交易次數',fmt(R.n)+' 筆'],['勝率',pct(R.rate)],['淨損益',sgp(R.net)+' 點',ud(R.net)],[ml,money(R.net),ud(R.net)],
+    ['平均每筆',sgp(R.avg)+' 點',ud(R.avg)],['平均賺／平均賠',`${sgp(R.avgW)}／${sgp(R.avgL)}`],['賺賠比',two(R.ratio)],['獲利因子',two(R.pf)],
+    ['Sharpe（每日損益）',sh(A.sharpe),ud(A.sharpe)],['交易日數',fmt(A.days)+' 天'],['有部位的天數',fmt(A.act)+' 天'],['賺的天數／賠的天數',`${fmt(A.up)}／${fmt(A.down)}`],
+    ['最大回落（含抱著時）',fmtPt(A.ddf)+' 點'],['最大回落（只算出場後）',fmtPt(R.dd)+' 點'],['最久連續回落',fmt(A.uw)+' 個交易日'],['最多連賠',fmt(R.streak)+' 筆'],
+    ['成本合計',fmtPt(R.cost)+' 點'],['平均抱幾根',R.avgBars===R.avgBars?fmt(R.avgBars,1):'—'],['最賺的一筆',sgp(R.best)+' 點'],['最賠的一筆',sgp(R.worst)+' 點'],['沒扣成本的損益',sgp(R.gross)+' 點']];
+  const span=(a,b)=>b>a?dFull(D[a].d)+'～'+dFull(D[b-1].d):'—',three=f=>[A,I,O].map(f);
+  const io={head:['','全部','樣本內','樣本外'],rows:[
+    ['期間','',span(0,sp),span(sp,n)],   /* 「全部」那一格不寫日期（不用，欄位變窄把空間給圖） */
+    ['交易日數',...three(x=>fmt(x.days))],['有部位的天數',...three(x=>fmt(x.act))],
+    ['交易次數（照進場那天）',...three(x=>fmt(x.n))],['勝率',...three(x=>pct(x.rate))],
+    ['淨損益（點）',...three(x=>x.days?[sgp(x.net),ud(x.net)]:'—')],[ml,...three(x=>x.days?[money(x.net),ud(x.net)]:'—')],
+    ['Sharpe（每日損益）',...three(x=>[sh(x.sharpe),ud(x.sharpe)])],
+    ['最大回落（含抱著時，點）',...three(x=>x.days?fmtPt(x.ddf):'—')],['最久連續回落（交易日）',...three(x=>x.days?fmt(x.uw):'—')]]};
+  const WHY={sig:'條件成立',end:'資料到底，還沒出場'},why=t=>t.day?'當沖：收盤前出場':t.part?'分批出場的條件成立':WHY[t.why];
+  const trades={head:['筆',...(B.multi?['策略・圖上編號']:[]),'多空','口數','進場','進場價','出場','出場價','抱幾根','賺幾點','成本','淨損益','怎麼出場'],
+    rows:T.map((t,k)=>[String(k+1),...(B.multi?[B.multi[t.sx].nm+'・'+(t.sk+1)]:[]),t.dir>0?'多':'空',String(t.q),tWhen(t.ei),fmtP(t.ep),
+      tWhen(t.xi)+(t.why==='sig'?'':' 收盤'),fmtP(t.xp),String(t.bars),sgp(t.pts),fmtPt(t.cost),[sgp(t.net),ud(t.net)],
+      why(t)+(t.adj?`・抱過換月，新舊合約的價差 ${sgp(t.adj)} 點不算`:'')])};
+  const days={head:['交易日','當日損益（點）','金額','累計（點）','進場幾筆','出場幾筆','有部位'],
+    rows:D.map((x,j)=>[dFull(x.d)+(j===sp?'（樣本外從這天起）':''),[sgp(x.pl),ud(x.pl)],[money(x.pl),ud(x.pl)],sgp(x.eq),x.nin?String(x.nin):'',x.nout?String(x.nout):'',x.pos?'有':''])};
+  /* 每月、每年：那段時間裡每日損益的合計，照交易日歸 */
+  const grp=div=>{const G=[];for(const x of D){const key=Math.floor(x.d/div);let m=G[G.length-1];
+    if(!m||m.key!==key){m={key,days:0,act:0,nin:0,pl:0,eq:0,up:0,down:0};G.push(m)}
+    m.days++;m.act+=x.pos;m.nin+=x.nin;m.pl+=x.pl;m.eq=x.eq;if(x.pl>0)m.up++;else if(x.pl<0)m.down++}return G};
+  const gtab=(nm,div,lab)=>({head:[nm,'損益（點）','金額','累計（點）','進場幾筆','交易日數','有部位的天數','賺的天數／賠的天數'],
+    rows:grp(div).map(m=>[lab(m.key),[sgp(m.pl),ud(m.pl)],[money(m.pl),ud(m.pl)],sgp(m.eq),String(m.nin),String(m.days),String(m.act),`${m.up}／${m.down}`])});
+  const months=gtab('月份',100,k=>Math.floor(k/100)+'-'+p2(k%100)),years=gtab('年份',10000,k=>String(k));   /* 每年也是一頁 */
+  const ddNote=A.ddf>0?`最大回落（含抱著時）：高點在 ${A.ddA<0?'一開始':tWhen(A.ddA)}，低點在 ${tWhen(A.ddB)}。`:'';
+  const skewTxt=d=>d.skew!==d.skew?'樣本太少，看不出來':(d.skew>0?'+':d.skew<0?'−':'')+fmt(Math.abs(d.skew),2)+'　'+(d.skew>.05?'右偏（尾巴在右邊：大部分擠在左邊，少數幾個特別大）':d.skew<-.05?'左偏（尾巴在左邊：大部分擠在右邊，少數幾個特別小）':'大致對稱');
+  const mk=(nm,unit,xs)=>{const d=distOf(xs);return{nm,d,head:`${nm}（${fmt(xs.length)} ${unit}）`,cap:d?`平均 ${sgp(d.mean)}・中位數 ${sgp(d.med)}・偏度 ${skewTxt(d)}`:'沒有資料'}};
+  const dist=[mk('每筆淨損益的分布','筆',T.map(t=>t.net)),mk('每日損益的分布，只算有部位的日子','天',D.filter(x=>x.pos).map(x=>x.pl))];
+  for(const t of[trades,days,months,years]){t.ids=t.rows.map((_,i)=>i).reverse();t.rows.reverse()}   /* 每年、每月、每日交易、每筆交易都是新的在最上面；ids：這一列原本是第幾個（點了要跳過去用） */
+  return{stats,io,trades,days,months,years,dd:ddNote,A,dist};
+}
+/* 上排的「績效報告」鈕：一直都在。
+   圖上沒有策略（沒有結果）時按它，在上排底下跳出那一句提醒；策略標上去以後那句提醒自己收掉 */
+const NOSTRAT='請新增策略於 K 線圖上';let repTipT=0;
+function repTip(t){   /* 在「績效報告」鈕正下方跳一句，幾秒後自己消失（「提醒應該在按鈕的下方，而且顯示完成後要消失」） */
+  const e=$('#reptip');clearTimeout(repTipT);e.textContent=t||'';e.hidden=!t;
+  if(t)repTipT=setTimeout(()=>{e.hidden=true;e.textContent=''},REPTIPMS);
+}
+const REPTIPMS=3500;
+function renderRep(){
+  if(BT&&!$('#reptip').hidden)repTip('');
+  {const b=$('#spbtn'),on=!!(ST&&ST.sp);b.setAttribute('aria-pressed',String(on));   /* 輸入框裡的「附績效」：送對話時要不要附上回測的進出場條件與績效。預設不附——在意的人就不送，策略只是標在圖上 */
+   /* 滑鼠移過去的說明要講清楚按跟不按差在哪 */
+   b.title='按亮：可以跟 agent 討論績效——送出時會附上回測的進出場條件與績效摘要，這些內容會送到 Claude／Codex 的母公司。\n不按（預設）：agent 只是單純把策略畫在圖上，看不到績效；要知道策略的獲利狀況，自己按上方的「績效報告」——報告是這台電腦自己算的，不經過對話。\n現在：'+(on?'亮著，會附。':'沒按，不附。')}
+  for(const[id,k,nm]of[['#sqbtn','sq','口數'],['#snbtn','sn','編號']]){   /* 圖上箭頭旁邊的字要不要寫：有進出標記才出現 */
+    const b=$(id);b.hidden=!BT;b.setAttribute('aria-pressed',String(!!ST[k]));
+    b.title=ST[k]?`箭頭旁邊現在有寫${nm}，按一下不寫（覺得圖上太花的時候）`:`箭頭旁邊現在沒有寫${nm}，按一下寫出來`;
+  }
+}
+/* 累計淨損益那張圖的座標：ys 每個交易日收盤後的累計（最前面多一個 0 是開始前）、lo／up 上下限（照刻度取整）、yt 直的刻度、
+   xt 橫的刻度 [第幾個點, 字]：每個月的第一個交易日寫「年-月」（月份太多就隔幾個月寫一次）；不到兩個月的，每隔幾天寫「月/日」 */
+function eqAxis(D){
+  let lo=0,up=0;const ys=[0];
+  for(const d of D){ys.push(d.eq);if(d.eq<lo)lo=d.eq;if(d.eq>up)up=d.eq}
+  if(up===lo)up=lo+1;
+  const yt=ticks(lo,up,6),st=yt.length>1?yt[1]-yt[0]:up-lo;
+  lo=Math.min(lo,Math.floor(lo/st+1e-9)*st);up=Math.max(up,Math.ceil(up/st-1e-9)*st);
+  const yy=ticks(lo,up,Math.round((up-lo)/st)),ms=[];
+  D.forEach((d,j)=>{if(!j||Math.floor(d.d/100)!==Math.floor(D[j-1].d/100))ms.push(j)});
+  let xt;
+  if(ms.length>2){const k=Math.ceil(ms.length/12);xt=ms.filter((_,q)=>q%k===0).map(j=>[j+1,dY(D[j].d)+'-'+p2(dM(D[j].d))])}
+  else{const k=Math.max(1,Math.ceil(D.length/8));xt=D.map((d,j)=>[j+1,dOf(d.d)]).filter((_,j)=>j%k===0)}
+  {const gap=(ys.length-1)*.08;xt=xt.filter((t,q)=>q===xt.length-1||xt[q+1][0]-t[0]>=gap)}   /* 跟下一個刻度太近（不到整張圖的 8%）的那一個不寫，字才不會疊在一起（例如只看的起日是月底） */
+  return{ys,lo,up,yt:yy,xt};
+}
+/* 存成檔案：一個可以直接打開的 HTML，裡面只有字與表格，沒有程式、不連任何地方 */
+const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function repFile(live){   /* live：給另外開的報告視窗用——每日、每筆的列記著自己是第幾個（點了回 K 線圖），每筆的編號畫成可以點的樣子，上面多一顆「存成檔案」。存出去的檔不帶這些 */
+  const B=repBT(),rd=repData(),D=B.D,now=new Date();
+  const cell=(x,tag)=>{const a=Array.isArray(x),c=a?x[1]:'';return`<${tag}${c?` class="${c}"`:''}>${esc(a?x[0]:x)}</${tag}>`};
+  const tbl=(cap,t,attr,hint)=>`<h2>${esc(cap)}${live&&hint?`<small>${esc(hint)}</small>`:''}</h2>`+
+    `<table${live&&attr==='k'?' class="lk"':''}><thead><tr>${t.head.map(h=>cell(h,'th')).join('')}</tr></thead>`+
+    `<tbody>${t.rows.map((r,i)=>(live&&attr?`<tr data-${attr}="${t.ids?t.ids[i]:i}">`:'<tr>')+r.map(x=>cell(x,'td')).join('')+'</tr>').join('')}</tbody>`+
+    `</table>`;
+  const A=eqAxis(D),ys=A.ys,W=640,H=330,PR=64,PT=6,PB=22,px=i=>(ys.length>1?i/(ys.length-1):0)*(W-PR),py=v=>PT+(A.up-v)/(A.up-A.lo)*(H-PT-PB),r1=v=>Math.round(v*10)/10;
+  const svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="累計淨損益">`
+    +A.yt.map(v=>`<line x1="0" x2="${W-PR}" y1="${r1(py(v))}" y2="${r1(py(v))}" stroke="${v===0?'#5a5a5a':'#232323'}"/>`+
+      `<text x="${W-PR+6}" y="${r1(py(v)+4)}" font-size="11" fill="#a8a8a8">${esc(sgp(v))}</text>`).join('')
+    +A.xt.map(([i,t])=>`<line x1="${r1(px(i))}" x2="${r1(px(i))}" y1="${PT}" y2="${H-PB}" stroke="#232323"/>`+
+      `<text x="${r1(Math.min(px(i),W-PR-44))}" y="${H-6}" font-size="11" fill="#a8a8a8">${esc(t)}</text>`).join('')
+    +`<path d="M0 ${H-PB}H${W-PR}V${PT}" fill="none" stroke="#5a5a5a"/>`
+    +(B.sp>0&&B.sp<D.length?`<line x1="${r1(px(B.sp))}" x2="${r1(px(B.sp))}" y1="${PT}" y2="${H-PB}" stroke="#8c8c8c" stroke-dasharray="4 4"/>`:'')
+    +`<polyline fill="none" stroke="${ys[ys.length-1]>=0?'#eb6263':'#00a888'}" stroke-width="1.5" points="${ys.map((v,i)=>r1(px(i))+','+r1(py(v))).join(' ')}"/></svg>`;
+  const distSvg=x=>{   /* 分布圖：直條（0 的右邊紅、左邊綠），實線是 0，虛線是平均，點線是中位數 */
+    const d=x.d,W=440,H=330,T=8,B=20;
+    if(!d)return`<figure><figcaption><b>${esc(x.head)}</b><br>${esc(x.cap)}</figcaption></figure>`;
+    const nb=d.cnt.length,x0=d.b0*d.w,x1=(d.b0+nb)*d.w,mx=Math.max(...d.cnt),X=v=>r1((v-x0)/(x1-x0)*W),Y=n=>r1(T+(1-n/mx)*(H-T-B));
+    let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(x.nm)}">`;
+    for(let i=0;i<nb;i++)if(d.cnt[i]){const lo=x0+i*d.w;
+      s+=`<rect x="${r1(X(lo)+.5)}" y="${Y(d.cnt[i])}" width="${r1(Math.max(1,X(lo+d.w)-X(lo)-1))}" height="${r1(H-B-Y(d.cnt[i]))}" fill="${lo>=0?'#eb6263':'#00a888'}"/>`}
+    s+=`<line x1="0" x2="${W}" y1="${H-B}" y2="${H-B}" stroke="#5a5a5a"/>`;
+    const vl=(v,dash)=>v<x0||v>x1?'':`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="#efefef"${dash?` stroke-dasharray="${dash}"`:' stroke-opacity=".45"'}/>`;
+    s+=vl(0,'')+vl(d.mean,'6 3')+vl(d.med,'1 3');
+    s+=`<text x="0" y="${H-5}" font-size="11" fill="#a8a8a8">${esc(sgp(x0))}</text><text x="${W}" y="${H-5}" font-size="11" fill="#a8a8a8" text-anchor="end">${esc(sgp(x1))}</text></svg>`;
+    return`<figure><figcaption><b>${esc(x.head)}</b><br>${esc(x.cap)}</figcaption>${s}<p class="lg">灰色實線是 0，虛線是平均，點線是中位數；最高的一條 ${esc(fmt(mx))} 個</p></figure>`;
+  };
+  const stamp=`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+  const TABS=['績效','樣本內外','每年','每月','每日交易','每筆交易'],ids=TABS.map((_,i)=>'t'+(i+1));
+  const pages=[
+    /* 績效的表在左、兩張分布圖在右，一眼看得完 */
+    `<div class="two">`+
+      `<div>${tbl('績效',{head:['項目','數字'],rows:rd.stats.map(([k,v,c])=>[k,[v,c||'']])})}${rd.dd?`<p class="lg ddn">${esc(rd.dd)}</p>`:''}</div>`+
+      `<div class="rt"><div class="dist">${rd.dist.map(distSvg).join('')}</div></div></div>`,
+    /* 表在左、圖在右，一頁放得下 */
+    `<div class="two">`+
+      `<div>${live&&D.length?`<p class="sp"><label>樣本外從 <input type="date" id="split" min="${dFull(D[0].d)}" max="${dFull(D[D.length-1].d)}" value="${B.sp<D.length?dFull(D[B.sp].d):''}"> 起，前面是樣本內</label></p>`:''}${tbl('樣本內、樣本外',rd.io)}</div>`+
+      `<div class="eqb"><h2>累計淨損益（點）</h2>${svg}<p class="lg">一天一個點；右邊是點數、下面是日期，直的虛線是樣本外開始的地方</p></div></div>`,
+    tbl('每年',rd.years),tbl('每月',rd.months),tbl('每日交易',rd.days,'j','點一天，K 線圖會跳到那一天'),
+      tbl('每筆交易',rd.trades,'k',B.multi?'「圖上編號」是那個策略在 K 線圖箭頭旁邊的編號；點一筆，K 線圖換成看那個策略、跳到那一筆':'編號跟 K 線圖箭頭旁邊的編號一樣，點編號 K 線圖會跳到那一筆')+
+        (B.T.length?'':'<p>這張圖上沒有任何一次進場。</p>')];
+  /* 左邊一排分頁：選項鈕＋樣式切換，沒有程式。一頁的高度就是視窗的高度，太長的在右邊那一格裡捲 */
+  return'<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1"><title>Magician 回測報告</title><style>'
+    /* 黑底白字，跟面板同一組顏色；列印時換回白底黑字 */
+    +':root{color-scheme:dark}html,body{height:100%;margin:0}'+
+      'body{font:14px/1.5 "Microsoft JhengHei UI","Microsoft JhengHei",system-ui,sans-serif;color:#efefef;background:#111;'+
+      'font-variant-numeric:tabular-nums;display:flex;flex-direction:column}'
+    +'header{flex:none;padding:12px 20px 8px;border-bottom:1px solid #333}h1{font-size:18px;margin:0}h2{font-size:15px;margin:14px 0 6px}'+
+      'h1 small,h2 small{font-size:12px;font-weight:400;color:#a8a8a8;margin-left:14px}p{margin:4px 0;color:#a8a8a8}'
+    +'.wrap{flex:1;min-height:0;display:flex}.wrap>input{position:absolute;opacity:0;pointer-events:none}'
+    +'nav{flex:none;width:128px;border-right:1px solid #333;padding:8px 0;display:flex;flex-direction:column}nav label{padding:7px 18px;cursor:pointer;color:#a8a8a8}nav label:hover{background:#222}'
+    +'main{flex:1;min-width:0;overflow:auto;padding:0 20px 20px}section{display:none}'
+    +ids.map((t,i)=>`#${t}:checked~main .p${i+1}`).join(',')+'{display:block}'
+    +ids.map(t=>`#${t}:checked~nav label[for=${t}]`).join(',')+'{background:#222;color:#efefef;font-weight:600;box-shadow:inset 3px 0 #338ced}'
+    +'table{border-collapse:collapse}th,td{text-align:right;padding:2px 10px;white-space:nowrap;border-bottom:1px solid #333}'
+    +'th{font-weight:400;color:#a8a8a8;position:sticky;top:0;background:#111}td:first-child,th:first-child{text-align:left;padding-left:0}'+
+      '.up{color:#eb6263}.dn{color:#00a888}svg{display:block;border:1px solid #333;margin-top:6px}'
+    +'.two{display:flex;gap:12px 32px;align-items:flex-start;flex-wrap:wrap}.rt{flex:1;min-width:0}.eqb{flex:1 1 420px;min-width:0;'+
+      'max-width:760px}.dist{display:flex;gap:12px 28px;flex-wrap:wrap;margin-top:14px}figure{flex:1 1 300px;min-width:0;max-width:520px;'+
+      'margin:0}figcaption{min-height:4.8em}figcaption{color:#a8a8a8;font-size:13px}figcaption b{color:#efefef}.lg{font-size:12px;'+
+      'color:#a8a8a8}.ddn{width:0;min-width:100%}'
+    +(live?
+      'table.lk td:first-child{color:#338ced;text-decoration:underline}tr[data-k],tr[data-j]{cursor:pointer}'+
+        'tr[data-k]:hover,tr[data-j]:hover{background:#2c2c2c}#split{font:inherit;color:#efefef;padding:0 4px;border:1px solid #4a4a4a;'+
+        'border-radius:4px;background:#222}.sp{margin-top:12px}#save{float:right;font:inherit;color:#efefef;padding:2px 12px;'+
+        'border:1px solid #4a4a4a;border-radius:6px;background:#222;cursor:pointer}':'')
+    +'@media (max-width:1400px){.eqb svg{width:min(100%,calc((100vh - 580px)*1.94));min-width:300px}}'   /* 視窗不夠寬、表與圖排成上下時：圖的大小照剩下的高度，整頁才不用捲 */
+    +'@media print{:root{color-scheme:light}html,body{height:auto}body,th{background:#fff}*{color:#111!important}'+
+      '.up{color:#c22a2b!important}.dn{color:#006e58!important}svg text{fill:#111}svg line,svg path{stroke:#777}body,.wrap{display:block}'+
+      'nav{display:none}main{overflow:visible}section{display:block!important}}'
+    +'</style></head><body>'
+    +`<header>${live?'<button id="save" title="把這份報告存成一個可以直接打開的檔案（裡面有進出場條件，那就是策略，自己收好）">存成檔案</button>':''}<h1>Magician 回測報告<small>`+
+      `報告產生時間 ${stamp}</small></h1>`+
+      `<p>${esc(B.desc)}</p>${B.multi?B.multi.map(m=>`<p class="lg">${esc(m.nm+'：'+m.how)}</p>`).join(''):''}</header><div class="wrap">`
+    +ids.map((t,i)=>`<input type="radio" name="t" id="${t}"${i?'':' checked'}>`).join('')
+    +'<nav>'+TABS.map((t,i)=>`<label for="${ids[i]}">${t}</label>`).join('')+'</nav><main>'
+    +pages.map((p,i)=>`<section class="p${i+1}">${p}</section>`).join('')+'</main></div></body></html>';
+}
+$('#repbtn').onclick=()=>{if(!BT){repTip(NOSTRAT);return}repTip('');openRepWin()};
+$('#stbtn').onclick=toggleStrat;
+for(const[id,k]of[['#sqbtn','sq'],['#snbtn','sn'],['#spbtn','sp']])$(id).onclick=()=>{ST[k]=!ST[k];save();renderRep();draw()};
+/* 對話欄與左欄的寬度：拖圖跟它們中間那條線。寬度記在 ST.tw、ST.lw（幾個像素；null＝預設），太寬時留給圖至少一點位置 */
+function applyTw(){   /* 兩邊的寬度一起算：誰都不能把圖擠到比 CHMIN 還窄。沒拖過的那一邊用它預設的最大寬度來算 */
+  const st=document.body.style,L=(ST.lw||344)+'px',T=(ST.tw||340)+'px';
+  if(ST.tw)st.setProperty('--tw',`clamp(${TWMIN}px,${ST.tw}px,calc(100vw - ${L} - ${CHMIN}px))`);else st.removeProperty('--tw');
+  if(ST.lw)st.setProperty('--lw',`clamp(${LWMIN}px,${ST.lw}px,calc(100vw - ${T} - ${CHMIN}px))`);else st.removeProperty('--lw');
+}
+{const wOf=id=>$(id).getBoundingClientRect().width;
+ const drag=(sp,key,min,other,pos)=>{let on=false;
+  sp.addEventListener('pointerdown',e=>{if(e.button)return;on=true;sp.classList.add('on');try{sp.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  sp.addEventListener('pointermove',e=>{if(!on)return;ST[key]=Math.round(clamp(pos(e),min,Math.max(min,innerWidth-wOf(other)-CHMIN)));applyTw()});
+  const end=()=>{if(!on)return;on=false;sp.classList.remove('on');save()};
+  sp.addEventListener('pointerup',end);sp.addEventListener('pointercancel',end);
+  sp.addEventListener('dblclick',()=>{ST[key]=null;applyTw();save()})};
+ drag($('#tsplit'),'tw',TWMIN,'#side',e=>innerWidth-e.clientX);
+ /* 左欄的寬度（「左邊的指標區要跟右邊對話框區一樣可以調整區域寬度」）：ST.lw（幾個像素；null＝預設） */
+ drag($('#lsplit'),'lw',LWMIN,'#talk',e=>e.clientX);}
+function saveRep(){
+  if(!BT||BT.S!==S)return;
+  const a=document.createElement('a'),d=new Date();
+  a.href=URL.createObjectURL(new Blob([repFile()],{type:'text/html'}));
+  a.download=`Magician回測報告_${S.sym}_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.html`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3);
+}
+/* K 線圖跳到第 a 根（十字線停在那裡，一定看得到）；b 是那一筆出場的那一根：整筆放得進畫面就連出場一起看，放不進去就把第 a 根放在畫面左邊四分之一的地方 */
+function jumpBars(a,b){const n=PW/bw,r=b+Math.max(3,Math.floor(n*.25));anc=null;right=a>=r-n+3?r:a+Math.floor(n*.75);hi=a;my=null;draw();toChart()}
+/* 績效報告：另外開的一個視窗（績效表另外開圖；看的是白底那一份）。內容就是「存成檔案」的那一份（裡面沒有程式），
+   由這邊（K 線圖這一頁）替它接上點擊：點每筆交易的編號、每日交易的一天，K 線圖跳過去。換了圖、重跑以後，開著的報告視窗跟著換成新的 */
+let REPWIN=null;
+function openRepWin(quiet){
+  if(!BT)return;
+  if(BT.S!==S){if(!quiet)barMsg('這是另一張圖跑出來的結果（商品、週期或時段不一樣了），要看現在這張圖得再跑一次');return}
+  let w=REPWIN&&!REPWIN.closed?REPWIN:null;
+  if(!w){
+    if(quiet)return;
+    w=window.open('','MagicianReport','popup=1,width=1480,height=860');
+    if(!w){barMsg('瀏覽器擋住了另外開的報告視窗，請允許這一頁開新視窗');return}
+    REPWIN=w;
+  }
+  const d=w.document,on=d.querySelector('.wrap>input:checked'),keep=on?on.id:'',doc=new DOMParser().parseFromString(repFile(true),'text/html');
+  d.replaceChild(d.adoptNode(doc.documentElement),d.documentElement);
+  if(keep){const r=d.getElementById(keep);if(r)r.checked=true}   /* 原本看到哪一頁，換新的以後還在那一頁 */
+  if(!w.__wired){w.__wired=1;d.addEventListener('click',repWinClick);d.addEventListener('change',repWinChange)}
+  if(!quiet)w.focus();
+}
+function repWinClick(e){
+  const t=e.target&&e.target.closest?e.target:null;
+  if(!t||!BT||BT.S!==S)return;
+  if(t.closest('#save')){saveRep();return}
+  const r=t.closest('tr');
+  if(!r)return;
+  const B=repBT();
+  if(r.dataset.k!=null){const k=+r.dataset.k,q=B.T[k];if(!q)return;
+    /* 綜合的報告：先換成看那個策略，編號才對得上 */
+    if(B.multi){const sid=B.multi[q.sx].sid;
+      if(STRAT&&STRAT.id!==sid){if(!onStrats().some(x=>x.id===sid))return;ST.sa=sid;save();markStrat();
+        renderStrats()}if(!BT||!BT.T[q.sk])return;
+      BT.sel=q.sk}
+    else BT.sel=k;
+    jumpBars(q.ei,q.xi);window.focus()}   /* 記著是哪一筆：圖上那一筆的箭頭標亮 */
+  else if(r.dataset.j!=null){const x=B.D[+r.dataset.j];if(!x)return;jumpBars(x.i1-1,x.i1-1);window.focus()}
+}
+function repWinChange(e){   /* 樣本外從哪一天開始：取那一天或之後的第一個交易日；清空就回到預設 */
+  const t=e.target;
+  if(!t||t.id!=='split'||!BT||BT.S!==S)return;
+  const B=repBT(),D=B.D,m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(t.value);
+  if(!m)B.sp=Math.min(D.length,Math.ceil(D.length*BTSPLIT));
+  else{const v=+(m[1]+m[2]+m[3]);let j=0;while(j<D.length&&D[j].d<v)j++;B.sp=j}
+  openRepWin(true);
+}
+
+/* ================= 右邊：跟 agent 對話 ================= */
+/* 每一則：{w:'me' 你／'ai' agent, t:內容, ts:時間, ctx:當時在看哪裡}。
+   只留在這個開著的頁面，不存進瀏覽器（用 file:// 開的本機網頁共用同一份儲存，別的本機網頁讀得到）；要留就存成檔案 */
+let TALK=[],clrArmed=0,clrT=0;
+try{localStorage.removeItem(TKEY)}catch(e){}   /* 舊版曾經把對話存進瀏覽器：清掉 */
+const tsShort=ts=>{const d=new Date(ts);return isNaN(d)?'':`${d.getMonth()+1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`};
+const calFull=m=>{const d=new Date((m+zo(m))*6e4);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())};   /* 畫面時區的年-月-日 */
+function viewNote(){   /* 送出時附上：現在看的交易所、商品、週期、時段、用哪個時區、整張圖幾根與起訖、畫面最右邊是哪一根（交易日與實際時間都寫）、成本、開了哪些指標 */
+  if(!ST)return'';
+  const P=PBY.get(ST.sym),ready=S&&S.sym===ST.sym&&S.tf===ST.tf,zone=zoneFor(ST.sym,ST.tz),parts=[P.E.name,P.name,tfName(ST.tf)];
+  if(ST.win)parts.push(`時段 ${hm0(ST.win[0])}～${hm0(ST.win[1])}`+(winZone()!==zone?`（照${tzName(ST.wz)}的時刻）`:''));
+  if(ST.rng)parts.push(`只看交易日 ${rngTxt(ST.rng)}`);
+  parts.push(`時間用${tzName(ST.tz)}（${utcTag(zoff(zone,ready&&S.n?S.t[lastFull(vis()[1])]:P.ses.length?P.ses[P.ses.length-1].st:Math.floor(Date.now()/6e4)))}）`);
+  if(ready&&S.n)parts.push(`整張圖 ${fmt(S.n)} 根，從 ${calFull(S.t[0])} ${hm(S.t[0])} 到 ${calFull(seriesEnd())} ${hm(seriesEnd())}`);
+  if(!P.ses.length)parts.push('這個商品還沒有行情');
+  else if(!ready)parts.push('行情還在讀');
+  else if(!S.n)parts.push(emptyMsg());
+  else{
+    const[,z]=vis(),i=lastFull(z);
+    if(S.kind==='m'){
+      const se=SES[S.si[i]],a=calFull(S.t[i]),b=calFull(S.te[i]-1);
+      parts.push(`畫面最右邊是 ${a} ${hm(S.t[i])}～${b===a?'':b+' '}${hm(S.te[i])}（交易日 ${dFull(se.d)}）`);
+    }else parts.push('畫面最右邊是 '+when(i));
+  }
+  {const cn=costNote(ready&&S.n?lastFull(vis()[1]):null);if(cn)parts.push(cn)}
+  if(ST.sp&&BT&&BT.S===S){const G=BT.G;
+    parts.push('回測：'+
+      (BT.dir?`${BT.dir>0?'做多':'做空'}，進場 ${BT.dir>0?G.L:G.S}，出場 ${BT.dir>0?G.XL:G.XS}`:`做多（進場 ${G.L}，出場 ${G.XL}）、做空（進場 ${G.S}，出場 ${G.XS}）`)+
+      gMore(G).map(x=>'，'+x).join('')+(G.day?'，當沖（收盤前出場、不留倉）':'')+`（${BT.R.n} 筆，淨 ${sgp(BT.R.net)} 點）`)}
+  {const on=ST.inds.filter(x=>!x.hd).map(x=>{const D=defOf(x,ST.sym);
+    return D&&(typeof D.note==='function'?D.note(x.p):D.note||D.lab(x.p))}).filter(Boolean);
+    if(on.length)parts.push('指標：'+on.join('、'))}
+  return parts.join('・');
+}
+/* agent 回答的排版：agent 習慣用 Markdown 寫（表格、粗體、清單、程式碼）。
+   這裡只認常見的幾種，一律用 createElement＋textContent 組出來，不把它的字當成 HTML；認不得的照原樣當文字。
+   表格：連續幾列「| a | b |」，第二列是「|---|---|」；粗體 **字**；行內程式碼 `字`；標題 # 字；三個反引號包起來的是整段程式碼 */
+function mdInline(t){
+  const out=[];
+  for(const p of String(t).replace(/\[([^\]\n]+)\]\([^)\n]*\)/g,'$1').split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/)){   /* [字](連結)：只留字（常常是一長串本機路徑，而且這裡本來就不能點） */
+    if(!p)continue;
+    if(p.length>4&&p.startsWith('**')&&p.endsWith('**'))out.push(el('b',null,p.slice(2,-2)));
+    else if(p.length>2&&p[0]==='`'&&p.endsWith('`'))out.push(el('code',null,p.slice(1,-1)));
+    else out.push(document.createTextNode(p));
+  }
+  return out;
+}
+function mdNodes(text){
+  const L=String(text).replace(/\r/g,'').split('\n'),out=[],cells=s=>s.trim().replace(/^\|/,'').replace(/\|$/,'').split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|'));
+  const isRow=s=>/^\s*\|.*\|\s*$/.test(s),isSep=s=>/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(s)&&s.includes('-');
+  let para=[];
+  const flush=()=>{if(!para.length)return;const d=el('div','mp');para.forEach((ln,i)=>{if(i)d.append('\n');d.append(...mdInline(ln))});out.push(d);para=[]};
+  for(let i=0;i<L.length;i++){
+    const s=L[i];
+    if(/^\s*```/.test(s)){   /* 整段程式碼：到下一個 ``` 為止（還沒收尾就到最後） */
+      flush();const body=[];i++;
+      for(;i<L.length&&!/^\s*```/.test(L[i]);i++)body.push(L[i]);
+      out.push(el('pre',null,body.join('\n')));continue;
+    }
+    if(isRow(s)&&i+1<L.length&&isSep(L[i+1])){
+      flush();
+      const tb=el('table'),hr=el('tr'),n=cells(s).length;
+      for(const c of cells(s)){const th=el('th');th.append(...mdInline(c));hr.append(th)}
+      tb.append(hr);i+=2;
+      for(;i<L.length&&isRow(L[i]);i++){const tr=el('tr'),cs=cells(L[i]);for(let k=0;k<Math.max(n,cs.length);k++){const td=el('td');td.append(...mdInline(cs[k]||''));tr.append(td)}tb.append(tr)}
+      i--;const w=el('div','mt');w.append(tb);out.push(w);continue;
+    }
+    const h=/^\s*#{1,6}\s+(.*)$/.exec(s);
+    if(h){flush();const d=el('div','mh');d.append(...mdInline(h[1]));out.push(d);continue}
+    if(!s.trim()){flush();continue}
+    para.push(s);
+  }
+  flush();
+  return out;
+}
+function renderTalk(){
+  const th=$('#thread'),stick=th.scrollHeight-th.scrollTop-th.clientHeight<60,top0=th.scrollTop;   /* 使用者往上捲去看前面的時候，新的字進來不要把他拉回最下面 */
+  th.replaceChildren();
+  if(!TALK.length)th.append(el('div','sys','還沒有對話。'));
+  for(const m of TALK){
+    if(m.w==='sys'){const e=el('div','sys'+(m.tool?' tl':''),m.t);if(m.tip)e.title=m.tip;th.append(e);continue}
+    const d=el('div','msg '+m.w);
+    const tx=m.w==='ai'?el('div','tx md'):el('div','tx',m.t);
+    if(m.w==='ai')tx.append(...mdNodes(m.t));
+    d.append(el('span','who',(m.w==='me'?'你':'agent')+(m.ts?'　'+tsShort(m.ts):'')),tx);
+    /* 附上的位置照樣整段送給 agent，對話裡只寫一行重點：商品、週期、時段、只看哪幾天；完整的在滑鼠提示。
+       （整段太長——打一個 HI 也跟著一大串；只寫「已附位置」又看不出是什麼） */
+    if(m.ctx){const c=el('small','ctxtag','agent 知道你在看：'+ctxShort(m.ctx));c.title='這一則另外告訴 agent 的內容：\n'+m.ctx.split('・').join('\n');d.append(c)}
+    th.append(d);
+  }
+  if(BUSY){const e=el('div','sys think','agent 正在想');e.setAttribute('role','status');th.append(e)}   /* 等 agent 的時候要看得出它還在做事 */
+  th.scrollTop=stick||(TALK.length&&TALK[TALK.length-1].w==='me')?th.scrollHeight:top0;
+  {const b=$('#send');b.classList.toggle('busy',BUSY);b.textContent=BUSY?'停':'↑';b.title=BUSY?'agent 還在回，按一下叫它停':'送出（Enter；要換行按 Shift＋Enter）';b.setAttribute('aria-label',BUSY?'停':'送出')}
+  $('#talknote').textContent=SHELL?
+    '這個視窗接的是你自己裝的 Claude Code 與 Codex：你打的字（還有你勾選、按亮要附的內容）會送到你選的模型那一家公司（Claude 是 Anthropic，Codex 是 OpenAI）。對話只留在這個開著的視窗，'+
+      '關掉就沒了；要留請按「存成檔案」。':'對話只留在這個開著的頁面，關掉或重新整理就沒了；要留請按「存成檔案」。agent 現在還收不到這裡的話；上面選的模型、effort 那些也只是先記著。';
+}
+/* 桌面外殼（app 資料夾）給的橋；在瀏覽器裡直接開這個檔就沒有，對話照舊只記在頁面上。
+   外殼做的事：把你打的話交給你自己裝的 agent 工具、把它的回答送回來；agent 改了策略檔，外殼把新的內容交進來（applyStratText）；
+   agent 改了「模板.html」或「指標庫.tsv」，外殼重新組出畫面、重新載入，再把對話交回來。
+   事件：{type:'text', text} 回答的字（一段一段來）、{type:'tool', act, what, raw} 它動了什麼、{type:'done', error} 這一輪結束、{type:'strats', text} 策略檔的內容、
+        {type:'talk', talk, n} 重新載入後交回來的對話、{type:'filebad', what, text, n} 哪個檔有問題 */
+const SHELL=typeof window.magicianShell==='object'&&window.magicianShell?window.magicianShell:null;
+let BUSY=false,AIMSG=null;
+/* agent 把檔案改壞時自動告訴它、請它修（不用使用者自己發現再轉述）。對話裡會多一行說明這件事。
+   BAD：現在哪裡有問題——strat 策略檔、lib 指標庫、page 改過的模板載入失敗（外殼已經退回上一個能用的版本）、warn 模板載入了但有錯誤；
+   EDITED：這一輪 agent 有沒有改檔（策略檔的錯只在它剛改過時才通知，使用者自己手改的不吵）；
+   AUTON：使用者這一句之後自動通知了幾次，最多 AUTOMAX 次，免得來回個不停 */
+const BAD={strat:'',lib:'',page:'',warn:''},AUTOMAX=2;let EDITED=false,AUTON=0,autoT=0;
+function applyStratText(text){
+  let list;
+  try{list=parseStratText(text)}catch(e){BAD.strat=String(e&&e.message||e);barMsg('策略檔有錯，圖上沒有換：'+BAD.strat);return}
+  setStrats(list);BAD.strat=STRATERR;
+  if(!ST)return;
+  if(STRATERR)barMsg('策略檔裡有錯的沒有收：'+STRATERR);
+  else if($('#barmsg').textContent.startsWith('策略檔'))barMsg('');
+  stratSeen(true);stratSync();
+}
+function autoTell(){
+  autoT=0;
+  if(!SHELL||BUSY)return;
+  const parts=[];
+  if(BAD.page)parts.push('你改的「模板.html」載入失敗，畫面已經退回上一個能用的版本。錯誤：'+BAD.page);
+  if(BAD.warn)parts.push('你改的「模板.html」載入以後出現錯誤：'+BAD.warn);
+  if(BAD.lib)parts.push('「指標庫.tsv」有問題：'+BAD.lib);
+  if(BAD.strat&&EDITED)parts.push('「策略.tsv」有問題，圖上沒有照它標：'+BAD.strat);
+  if(!parts.length)return;
+  const quiet=AUTON>=AUTOMAX;
+  TALK.push({w:'sys',t:(quiet?`檔案還是有問題（已經自動請 agent 修過 ${AUTOMAX} 次；請再跟它說一次，或請它還原成原版）：`:'檔案有問題，已經自動告訴 agent 請它修：')+parts.join('；').slice(0,500)});
+  BAD.page='';BAD.warn='';BAD.lib='';EDITED=false;
+  if(!quiet){
+    const m=AGBY.get(AG.m);AUTON++;BUSY=true;AIMSG=null;
+    SHELL.send({text:'（Magician 自動通知，不是使用者打的字）\n'+parts.join('\n')+'\n請修好，再用一兩句話跟使用者說明。',model:AG.m,effort:AG.e,ultra:false,fast:m.g==='Codex'&&!!AG.f,auto:true});
+  }
+  renderTalk();
+}
+/* agent 動了什麼（讀檔、改檔、執行指令）：連著的幾個動作併成一行白話，例如「agent 看了策略檔、改了策略檔」
+   （原本一個動作一行原始指令，一般人看不懂——「改成一行白話」）；原本的指令放在那一行的滑鼠提示 */
+function toolPhrase(a){
+  const f={'策略.tsv':'策略檔','指標庫.tsv':'指標庫','模板.html':'Magician 的程式','產檔.py':'產檔程式','CLAUDE.md':'使用說明','AGENTS.md':'使用說明'}[a.what]||a.what;
+  return a.act==='read'?'看了'+(f||'檔案'):a.act==='edit'?'改了'+(f||'檔案'):a.act==='web'?'上網查了資料':a.act==='run'?'做了檢查':'用了'+(f||'別的工具');
+}
+function toolNote(ev){
+  const a={act:String(ev.act||'other'),what:String(ev.what||'').slice(0,60),raw:String(ev.raw||'').slice(0,300)};
+  let m=TALK[TALK.length-1];
+  if(!m||!m.tool){m={w:'sys',tool:1,acts:[],t:'',tip:''};TALK.push(m)}
+  if(m.acts.length<40)m.acts.push(a);
+  m.t='agent '+[...new Set(m.acts.map(toolPhrase))].join('、');m.tip=m.acts.map(x=>x.raw).filter(Boolean).join('\n');
+}
+let talkRaf=0;
+const talkSoon=()=>{if(!talkRaf)talkRaf=setTimeout(()=>{talkRaf=0;renderTalk()},40)};   /* 回答的字一小段一小段來：每 40 毫秒最多重排一次（用計時器不用畫面更新的時機，視窗被蓋住時字也照樣進來） */
+function onShellEvent(ev){
+  if(!ev||typeof ev!=='object')return;
+  if(ev.type==='strats'){   /* edited：使用者上一句之後 agent 改過策略檔（外殼記著，畫面重新載入也不會忘）。有錯、agent 又不在忙，就請它修 */
+    if(ev.edited)EDITED=true;
+    applyStratText(String(ev.text||''));
+    if(BAD.strat&&EDITED&&!BUSY){clearTimeout(autoT);autoT=setTimeout(autoTell,600)}
+    return;
+  }
+  if(ev.type==='talk'){   /* 外殼重新載入畫面以後，把剛才的對話交回來 */
+    if(Array.isArray(ev.talk)){TALK=ev.talk.filter(m=>m&&typeof m==='object'&&typeof m.t==='string'&&(m.w==='me'||m.w==='ai'||m.w==='sys')).slice(-400);AUTON=ev.n|0;renderTalk()}
+    return;
+  }
+  if(ev.type==='filebad'){   /* 外殼說哪個檔有問題：what＝page（載入失敗、已退回）、warn（載入了但有錯）、lib（指標庫） */
+    const k=ev.what==='lib'?'lib':ev.what==='warn'?'warn':'page';
+    BAD[k]=String(ev.text||'').slice(0,600);AUTON=Math.max(AUTON,ev.n|0);clearTimeout(autoT);autoT=setTimeout(autoTell,600);
+    return;
+  }
+  if(ev.type==='text'){if(!AIMSG){AIMSG={w:'ai',t:'',ts:new Date().toISOString()};TALK.push(AIMSG)}AIMSG.t+=String(ev.text||'');talkSoon();return}
+  if(ev.type==='tool'){AIMSG=null;if(ev.act==='edit')EDITED=true;toolNote(ev)}
+  else if(ev.type==='done'){
+    BUSY=false;AIMSG=null;
+    if(ev.error)TALK.push({w:'sys',t:'agent 停了：'+String(ev.error).slice(0,400)});
+    else{clearTimeout(autoT);autoT=setTimeout(autoTell,600)}   /* 等外殼把最後的檔案內容交進來再看有沒有錯 */
+  }
+  else return;
+  renderTalk();
+}
+if(SHELL)SHELL.onEvent(onShellEvent);
+const disarm=()=>{clrArmed=0;clearTimeout(clrT);$('#clr').textContent='清空'};
+const ctxShort=t=>{const p=String(t).split('・');return[p[1],p[2],...p.slice(3).filter(x=>x.startsWith('時段 ')||x.startsWith('只看交易日 '))].filter(Boolean).join('・')};
+const CTXSENT=new Map(),ctxKey=t=>String(t).split('・').filter(p=>!p.startsWith('畫面最右邊是')).join('・').replace(/（這一根合計約[^）]*）/,'');
+function sendTalk(){
+  if(BUSY){if(SHELL)SHELL.stop();return}   /* agent 還在回：這顆鈕是「停」 */
+  const t=$('#msgin').value.trim();
+  if(!t)return;
+  /* 位置只在需要的時候附（「能夠只有第一次對話的時候出現嗎」）：這一段對話第一次送、或你看的東西換了
+     （商品、週期、時段、日期、時間、成本、附的績效）之後的那一次才附；只是捲動畫面不算。兩家 agent 各記各的 */
+  const who=AGBY.get(AG.m).g,full=$('#withctx').checked?viewNote():'',key=ctxKey(full),ctx=full&&CTXSENT.get(who)!==key?full:'';
+  if(ctx)CTXSENT.set(who,key);
+  TALK.push({w:'me',t,ts:new Date().toISOString(),ctx});
+  $('#msgin').value='';disarm();AUTON=0;EDITED=false;
+  if(SHELL){
+    const m=AGBY.get(AG.m);
+    BUSY=true;AIMSG=null;   /* 選的是哪一家的模型，外殼就啟動哪一家的工具（Claude Code 或 Codex） */
+    SHELL.send({text:t+(ctx?'\n\n（我現在在 Magician 看的位置：'+ctx+'）':''),model:AG.m,effort:AG.e,ultra:m.g==='Claude'&&!!AG.u,fast:m.g==='Codex'&&!!AG.f});
+  }
+  renderTalk();
+}
+$('#send').onclick=sendTalk;
+/* 按 Enter 就送出；Shift＋Enter 換行。注音、倉頡這類輸入法還在選字時按的 Enter 是選字，不能送出（isComposing／229）；
+   agent 還在回的時候按 Enter 不做事（那時送出鈕是「停」，要停用按的，才不會打字打到一半把它停掉） */
+$('#msgin').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey||e.altKey||e.isComposing||e.keyCode===229)return;e.preventDefault();if(!BUSY)sendTalk()});
+$('#exp').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({來源:'Magician',對話:TALK},null,1)],{type:'application/json'}));
+  a.download='Magician對話.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3);
+};
+$('#clr').onclick=()=>{   /* 清空要按兩次：第一次只是預備，4 秒內再按才清；連點兩下不算 */
+  if(!TALK.length)return;
+  const now=Date.now();
+  if(!clrArmed){clrArmed=now;$('#clr').textContent='再按一次就清空';clrT=setTimeout(disarm,4000);return}
+  if(now-clrArmed<500)return;
+  TALK=[];CTXSENT.clear();disarm();renderTalk();
+};
+/* 模型、effort、Ultracode（見 AGM 那一段的說明） */
+function renderAg(){
+  const m=AGBY.get(AG.m),b=$('#agbtn'),q=$('#agq').value.trim().toLowerCase();
+  const mx=AGM[m.gi][2],on=!!AG[mx[0]];   /* 現在選的模型那一家的那顆鈕（Claude：Ultracode；Codex：Fast） */
+  $('#agnm').textContent=m.nm;$('#agef').textContent=AGE[AG.e];b.classList.toggle('uc',on);
+  b.title=`模型 ${m.nm}・effort ${AGE[AG.e]}${on?'・'+mx[1]+' 開著':''}。按一下換${SHELL?'':'。現在只是先選好，還沒接上 agent'}`;
+  $('#agel').textContent=AGE[AG.e];$('#age').value=AG.e;$('#age').setAttribute('aria-valuetext',AGE[AG.e]);
+  {const[k,nm,lab,tip]=AGM[q?m.gi:AGTAB][2],x=$('#agx');   /* 清單下面那顆鈕跟著左邊正在看的那一家換；各家各記各的 */
+   x.textContent=lab;x.dataset.k=k;x.setAttribute('aria-pressed',String(!!AG[k]));x.title=`${nm}：${tip}${SHELL?'':'。現在只是先記著，還沒接上 agent'}`}
+  $('#agtabs').replaceChildren(...AGM.map(([g],i)=>{const t=el('button',null,g);t.setAttribute('role','tab');t.setAttribute('aria-selected',String(!q&&i===AGTAB));t.dataset.i=i;return t}));
+  const ms=q?AGM.flatMap(([,x])=>x).filter(([,nm])=>nm.toLowerCase().includes(q)):AGM[AGTAB][1];   /* 有打字就全部一起找 */
+  $('#aglist').replaceChildren(...(ms.length?
+    ms.map(([id,nm])=>{const o=el('button',null,nm);o.setAttribute('role','option');o.setAttribute('aria-selected',String(id===AG.m));
+      o.dataset.m=id;return o}):[el('div','sys','找不到這個模型')]));
+}
+function agOpen(on){
+  $('#agpop').hidden=!on;$('#agbtn').setAttribute('aria-expanded',String(on));
+  if(on){$('#agq').value='';AGTAB=Math.max(0,AGM.findIndex(([g])=>g===AGBY.get(AG.m).g));renderAg();$('#agq').focus()}
+}
+const agSet=()=>{renderAg();if(ST)save()};
+$('#agbtn').onclick=()=>agOpen($('#agpop').hidden);
+$('#agq').oninput=renderAg;
+$('#agtabs').onclick=e=>{const t=e.target.closest('button');if(!t)return;AGTAB=+t.dataset.i;$('#agq').value='';renderAg()};
+$('#aglist').onclick=e=>{const o=e.target.closest('button');if(!o)return;AG.m=o.dataset.m;agSet()};
+$('#age').oninput=()=>{AG.e=clamp(Math.round(+$('#age').value)||0,0,AGE.length-1);agSet()};
+$('#agx').onclick=()=>{const k=$('#agx').dataset.k;AG[k]=!AG[k];agSet()};
+document.addEventListener('pointerdown',e=>{if(!$('#agpop').hidden&&!(e.target instanceof Element&&e.target.closest('#agpop,#agbtn')))agOpen(false)});
+$('#cbox').addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#agpop').hidden){e.stopPropagation();agOpen(false);$('#agbtn').focus()}});
+/* ================= 開始 ================= */
+renderTalk();renderAg();
+if(META&&!FRESH)msg('這個檔案裡的行情格式跟現在的畫面對不上（可能是舊版程式產生的）。請重新執行「產檔.py」。');
+else if(!PRODS.length)msg('這是空的樣板，裡面還沒有行情。請執行同一個資料夾的「產檔.py」，再打開「Magician.html」。');
+else{
+  readStrat();ST=loadState();bw=ST.bw;AG=ST.ag;renderAg();applyTw();
+  if(!ST.sk){ST.sk=[];ST.sx=[];ST.inds=ST.inds.filter(x=>x.k!=='st')}   /* 舊版存的設定：策略全部當成沒看過（先不打勾），它們帶上圖的指標也先收起來 */
+  stratSeen(!!META.live);stratPrune();pickActive();renderStBtn();stratInds();save();   /* 有新放上去（或新記下來）的策略指標就先存一次，移除了才不會又跑回來 */
+  try{if(localStorage.getItem(OLDKEY)!=null){save();localStorage.removeItem(OLDKEY)}}catch(e){}   /* 改名前存的設定：搬過來，舊的清掉 */
+  renderBar();wireCost();renderSide();renderInds();renderStrats();renderRep();
+  if(STRATERR)barMsg('策略檔有錯，沒有標在圖上：'+STRATERR);
+  new ResizeObserver(resize).observe(box);watchDPR();
+  resize();show(false);
+  if(SHELL)SHELL.ready();   /* 告訴外殼畫面好了：它會把策略檔現在的內容交進來 */
+}
+</script></body></html>

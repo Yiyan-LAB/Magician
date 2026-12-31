@@ -1,0 +1,82 @@
+{
+  "name": "magician",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Magician 的桌面外殼：把 Magician 包成可以直接打開的程式，並把對話框接到使用者自己裝的 agent",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "author": "Magician",
+  "build": {
+    "appId": "app.magician.desktop",
+    "productName": "Magician",
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "publish": null,
+    "electronLanguages": [
+      "zh-TW",
+      "en-US"
+    ],
+    "afterPack": "./打包後整理.js",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "agent.js",
+      "工作區說明.md",
+      "resources/icon.ico",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/Magician.html",
+        "to": "core/Magician.html"
+      },
+      {
+        "from": "../core/策略.tsv",
+        "to": "core/策略.tsv"
+      },
+      {
+        "from": "../core/指標庫.tsv",
+        "to": "core/指標庫.tsv"
+      },
+      {
+        "from": "../core/模板.html",
+        "to": "core/模板.html"
+      },
+      {
+        "from": "../core/產檔.py",
+        "to": "core/產檔.py"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Magician",
+      "artifactName": "Magician-Setup-${version}.${ext}",
+      "uninstallDisplayName": "Magician",
+      "include": "resources/installer.nsh"
+    }
+  }
+}

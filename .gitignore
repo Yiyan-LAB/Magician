@@ -1,0 +1,36 @@
+# 只公開下面放行的檔，其他一律不進版本庫
+# （你的行情、產生出來的 Magician.html、安裝檔、node_modules、存下來的報告都擋在外面）
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/assets/
+/assets/*
+!/assets/*.png
+!/.gitattributes
+
+!/core/
+/core/*
+!/core/模板.html
+!/core/產檔.py
+!/core/指標庫.tsv
+!/core/策略.tsv
+!/core/歷史資料/
+/core/歷史資料/*
+!/core/歷史資料/說明.md
+
+!/app/
+/app/*
+!/app/main.js
+!/app/preload.js
+!/app/agent.js
+!/app/工作區說明.md
+!/app/package.json
+!/app/package-lock.json
+!/app/Magician.cmd
+!/app/打包用產檔.py
+!/app/打包後整理.js
+!/app/resources/
+/app/resources/*
+!/app/resources/icon.ico
+!/app/resources/installer.nsh
